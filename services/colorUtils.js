@@ -1,19 +1,10 @@
-import chroma from "chroma-js";
+import { confidenceFromDistance } from "@/color/confidence";
 
 /**
- * Calculates the confidence score based on color distance
- * @param {number} distance - The distance between two colors
- * @param {number} threshold - The confidence threshold
- * @returns {number} - A confidence score from 0-100
+ * Confidence (0–100) shown next to a Distance. One curve for the whole app,
+ * defined in color/confidence.js; kept under this name for existing callers.
  */
-export const calculateConfidence = (distance, threshold = 20) => {
-  // Modified threshold for parent colors to show better confidence values
-  // Lower distance = higher confidence
-  // Using a more balanced curve to prevent too many low scores
-  const adjustedDistance = Math.pow(distance, 0.85); // Apply power curve to distance
-  const score = Math.max(0, 100 - (adjustedDistance / threshold) * 100);
-  return Math.round(score * 100) / 100; // Round to 2 decimal places
-};
+export const calculateConfidence = confidenceFromDistance;
 
 /**
  * Get CSS class for confidence level

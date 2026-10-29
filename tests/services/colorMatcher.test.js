@@ -1,10 +1,5 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect } from 'vitest'
 import chroma from 'chroma-js'
-
-// The matcher consults the (inert) ML service first; keep it out of these tests.
-vi.mock('@/composables/useColorMatcherService', () => ({
-  useColorMatcherService: () => ({ isInitialized: false }),
-}))
 
 import { findClosestParentColor } from '@/services/colorMatcher'
 

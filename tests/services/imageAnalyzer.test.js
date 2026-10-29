@@ -1,8 +1,4 @@
-import { describe, it, expect, vi } from 'vitest'
-
-vi.mock('@/composables/useColorMatcherService', () => ({
-  useColorMatcherService: () => ({ isInitialized: false }),
-}))
+import { describe, it, expect } from 'vitest'
 
 import { settingsToAnalysisOptions, REPRODUCIBLE_SEED } from '@/services/imageAnalyzer'
 import { defaultSettings, validateSettingsRanges } from '@/composables/useAnalysisSettings'

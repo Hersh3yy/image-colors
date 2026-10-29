@@ -1,6 +1,6 @@
 // services/imageAnalyzer.js
 import { getImageColors } from "./colorAnalysis";
-import { matchColors } from "./colorMatcher";
+import { matchColors } from "@/color/match";
 import { DEFAULT_MAX_IMAGE_SIZE } from "./imageAnalyzerSupport";
 
 /**
@@ -62,7 +62,9 @@ export const analyzeImage = async (
     const analyzedColors = await getImageColors(imageBlob, options);
     console.log(`Extracted ${analyzedColors.length} colors from image`);
 
-    // Step 2: Match colors with parent colors and Pantone (CIEDE2000)
+    // Step 2: name each colour from the reference list and assign it to a parent
+    // (Comparer = CIEDE2000 nearest prototype; the legacy confidence rule still
+    // decides what is listed as problematic).
     const matchedColors = matchColors(analyzedColors, parentColors, {
       confidenceThreshold: options.confidenceThreshold
     });
@@ -84,6 +86,8 @@ export const analyzeImage = async (
       metadata: {
         problematicMatches: matchedColors.problematicMatches,
         averageConfidence: matchedColors.averageConfidence,
+        parentSet: matchedColors.parentSet,   // { id, version } of the Parent Colour Set used
+        comparer: matchedColors.comparer,     // { id, version } of the Comparer used
         timestamp: new Date().toISOString()
       }
     };

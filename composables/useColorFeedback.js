@@ -8,6 +8,7 @@
  */
 
 import { ref } from 'vue';
+import { confidenceFromDistance } from '@/color/confidence';
 
 export function useColorFeedback() {
   const selectedImage = ref(null);
@@ -138,18 +139,8 @@ export function useColorFeedback() {
     }
   };
 
-  /**
-   * Calculate confidence score based on color distance
-   * @param {number} distance - Color distance
-   * @returns {number} - Confidence score 0-100
-   */
-  const calculateConfidence = (distance) => {
-    // 0 distance = 100% confidence
-    // Large distances = low confidence
-    const max = 50; // Maximum reasonable distance
-    const confidence = Math.max(0, 100 - (distance * 2));
-    return Math.round(confidence);
-  };
+  // One confidence curve for the whole app (color/confidence.js).
+  const calculateConfidence = confidenceFromDistance;
 
   /**
    * Update DOM elements to reflect color match changes
