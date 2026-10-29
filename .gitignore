@@ -24,3 +24,7 @@ logs
 
 # Local Netlify folder
 .netlify
+
+# experiment data dumps (Benjamin's paintings)
+docs/experiments/corpus.json
+docs/experiments/**/corpus.json

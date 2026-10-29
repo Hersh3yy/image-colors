@@ -10,11 +10,11 @@
 
 **What it is** · A Nuxt app that reads a painting, extracts its dominant colours, matches each to a parent colour and a Pantone reference, and saves sets of analysed images as presets. Client: the artist Benjamin Gijzel. Long-term goal: which colours evoke which moods in museum paintings.
 **Stack** · Nuxt 3 · Vue 3 · Tailwind · Netlify Functions · DO Spaces · chroma-js + ml-kmeans
-**Status** · 🟢 v2 arc started — Track A done; **VAMS read+write wired** (`CMS_SOURCE=vams`), 22 presets migrated. Next: cleanup + atomic design, then packages, then functions/patterns, then colour-analysis research.
-**Repo** · GitHub `Hersh3yy/image-colors` · **working on `image-colors-v2`** (pushed, tracks `origin/image-colors-v2`; the only work branch — will one day become `main`, merge only when sure). VAMS side is already on VAMS `main`.
+**Status** · 🟢 v2 arc — Track A done; VAMS read+write wired (`CMS_SOURCE=vams`), 22 presets migrated; **core audit + v2 plan written 2026-10-30** (`docs/v2-core-audit-and-plan.md`); core rework on branch `V2`. Next: Phase 1 (`color/` module + comparers + harness, delete the learning stacks), then versioned Parent Colour Sets, then Judgements + Play v2.
+**Repo** · GitHub `Hersh3yy/image-colors` · **core rework on `V2`** (branched from `image-colors-v2` on 2026-10-30; rule: every commit functional on its own, one clear sentence each). `image-colors-v2` stays the VAMS-cutover base (tracks origin; merges to `main` when sure). VAMS side is already on VAMS `main`.
 **Hosting** · Netlify · files on the `bengijzel` DO Spaces bucket · content on VAMS (prod DB; VAMS write routes await deploy)
 **ClickUp** · list `901507464634`
-**Last assessed** · 2026-10-14
+**Last assessed** · 2026-10-30
 
 ---
 
@@ -147,11 +147,12 @@ v2 sequence, in Hiren's order (2026-10-01). Each a sitting or two; research befo
 - [ ] Rename the HSL "color family" grouping → Hue Group <!-- id:b3 cu:123kjkdhp5w -->
 - [ ] V2: package-currency pass — `npm outdated`, patch/minor now, Nuxt 4 / Tailwind 4 / Vitest 5 behind the build+test check; one chart library, imported not CDN (today: Highcharts via CDN `<script>` in app.vue — note Highcharts is paid for commercial use). Candidates for Vue: vue-echarts, vue-chartjs, Unovis. TanStack Charts 1.0 (2026-10) is Grammar-of-Graphics, SVG-default, but ships React + vanilla-DOM entries only, no Vue adapter yet — watch, don't adopt; confirm it still runs <!-- id:b4 cu:123kjkdhp5x -->
 - [ ] V3: audit `netlify/functions/*` — what each does, which are dead; pick the design patterns to apply (refactoring.guru; `docs/design-patterns.md`) <!-- id:v3 cu:123kjkdm9kx -->
-- [ ] V4: understand what was being attempted — the learning/feedback/knowledge-base stack and play mode; write it down before judging it. Observed: `services/learning/HybridColorMatcher.js` requests `/api/learning/getModel` on every page load → 404 (no such route); tfjs + ml-kmeans both ship in the client bundle <!-- id:v4 cu:123kjkdm9ky -->
+- [x] V4 (done 2026-10-30): what was being attempted is written down and judged in `docs/v2-core-audit-and-plan.md` §2–3 — three learning stacks, 0 feedback ever stored; the parent list drifted to 51 names on disk; the CSS anchors sit ≥10 ΔE from what people mean by 13 of 32 names; 41 % of real swatches are near-ties <!-- id:v4 cu:123kjkdm9ky -->
 - [ ] V5: correct the colour analysis using research (colour analysis only — not the model): decode, clustering space, CIEDE2000 matching, percentages <!-- id:v5 cu:123kjkdm9kz -->
 - [ ] V6: persist "matching to other colours" — parent-colour + Pantone matches saved with each processed image in the preset (VAMS `processed-image.colors` already carries `parent`/`pantone`; make sure the app round-trips it) <!-- id:v6 cu:123kjkdm9m0 -->
 - [ ] V6b: **persist parent colours** — today `useParentColors` lives in localStorage only. Save the active list to VAMS as a versioned `parent-colors` entry (type exists, still empty: `version`, `colors` json, `notes`), load it on start, and stamp each `processed-image.parent_colors` with the version used so old analyses stay meaningful when the list changes <!-- id:v6b cu:123kjkdm9m2 -->
 - [ ] V7: research only — updating the colour-matching model, play mode, feedback loop; decide after reading, no build <!-- id:v7 cu:123kjkdm9m3 -->
+- [ ] **Core v2** (plan: `docs/v2-core-audit-and-plan.md` §5, branch `V2`): Phase 1 `color/` module — Parent Colour Sets with stable ids, Comparers (Strategy: ΔE₀₀, OKLab, later exemplar-kNN and naming model), Assignment with margin, evaluation harness, delete the learning stacks · Phase 2 versioned Parent Colour Sets on VAMS (= V6b) · Phase 3 Judgements + Play v2 + evaluation page · Phase 4 naming-model Comparer · Phase 5 extraction (= V5). V7's question is answered by the plan's §3
 
 ## Roadmap — far future
 
@@ -165,6 +166,12 @@ v2 sequence, in Hiren's order (2026-10-01). Each a sitting or two; research befo
 ---
 
 ## Diary
+
+### 2026-10-30 — core audit + v2 plan; branch `V2`
+- Read the whole colour core, the three learning stacks and the play/train/feedback UI; measured the 32 parent colours against the 2 310 reference colours, the xkcd colour survey (CC0) and the 173 analysed paintings on prod VAMS (read-only). Findings, design and phases in `docs/v2-core-audit-and-plan.md`; scripts in `docs/experiments/` (the corpus dump stays out of git).
+- Headlines: 60 % of painted surface lands in five greys; CSS anchors differ from the human meaning of the same name by ≥10 ΔE for 13 of 32 names (Chocolate 36.9, Brown 21.8); swapping anchor hexes changes 41 % of assignments, swapping the metric 24–32 %; 41 % of swatches are near-ties (<3 ΔE); "problematic" (= ΔE > 26.1) flags 0 % of real swatches; the parent list on disk drifted to 51 names (`Grey`+`Gray`, three `Brown` hexes); deleting one default parent colour deletes all 32 (`ParentColors.vue:158`). A corpus-derived 16-parent set, auto-named from the survey (almost black, dark brown, slate grey, faded blue, putty, clay brown …), is the workshop starter for Benjamin.
+- Proposed decisions (plan §6): delete the learning stacks; Strategy for Comparers (reverses the Sept design note — now ≥3 real implementations and a harness); Parent Colour Sets versioned with stable ids; Play v2 = Judgements; human-32 as version 1.
+- Branch `V2` opened from `image-colors-v2`. Hiren's rule for it: each commit functional on its own, one clear sentence. Nothing pushed.
 
 ### 2026-10-14 — re-assessment (update pass)
 No code moved since the story-deck push earlier today. Branch `image-colors-v2` is up to date with origin and the working tree is clean apart from two untracked files: `deno.lock`, which netlify-cli writes during dev and which is not in `.gitignore`, and `docs/v2-analysis-kickoff.md`, an uncommitted kickoff prompt from the earlier v2-analysis sitting that still names the superseded `v2-analysis-renewal` branch. Neither file has ever been tracked, so both are safe to leave, ignore, or commit as docs. Re-ran the suite and it is green: 7 files, 32 tests, exit 0. Did not re-run `nuxt build` this pass; the last recorded state is green. Nothing is staged and nothing is blocking, so the branch is safe to push as is (it already matches origin). Resume point is unchanged: B2 step 2, sharing presets/images on `useState`, then `useNotifications`.
