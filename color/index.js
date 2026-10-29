@@ -1,0 +1,11 @@
+// color/ — the colour core: pure functions, no Vue, no network.
+export * from './space.js';
+export * from './confidence.js';
+export * from './parentSet.js';
+export * from './comparers/index.js';
+export * from './assign.js';
+export * from './reference.js';
+export * from './match.js';
+export * from './evaluate.js';
+export { css32, CSS32_PARENTS } from './parentSets/css32.js';
+export { human32, HUMAN32_PARENTS } from './parentSets/human32.js';
