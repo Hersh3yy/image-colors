@@ -3,7 +3,7 @@
 // shape the UI and the saved presets already use, plus the new fields.
 import { parentSetFromList } from './parentSet.js';
 import { createComparer, DEFAULT_COMPARER_ID } from './comparers/index.js';
-import { assignColor, DEFAULT_PROBLEMATIC } from './assign.js';
+import { assignColor, assignmentToParentField, DEFAULT_PROBLEMATIC } from './assign.js';
 import { findClosestReferenceColor } from './reference.js';
 
 const asParentSet = (parents) => (Array.isArray(parents) ? parentSetFromList(parents) : parents);
@@ -17,6 +17,14 @@ export const legacyProblematicRule = (confidenceThreshold = 20) => (match) =>
 
 /** Problematic by distance and margin, both in ΔE units (the v2 rule). */
 export const marginProblematicRule = () => (match) => match.parent.problematic === true;
+
+/** The review list and the average confidence for a set of matched colours. */
+export const summarizeMatches = (matches, isProblematic = marginProblematicRule()) => {
+  const problematicMatches = matches.filter(isProblematic);
+  const averageConfidence =
+    matches.reduce((acc, m) => acc + ((m.pantone?.confidence || 0) + (m.parent?.confidence || 0)) / 2, 0) / (matches.length || 1);
+  return { problematicMatches, averageConfidence: Math.round(averageConfidence * 100) / 100 };
+};
 
 /**
  * @param {Array}  analyzedColors  [{ color: hex, percentage }]
@@ -52,30 +60,16 @@ export const matchColors = (analyzedColors, parents = [], options = {}) => {
         distance: reference.distance,
         confidence: reference.confidence,
       },
-      parent: assignment
-        ? {
-            id: assignment.parentId,
-            name: assignment.name,
-            hex: assignment.hex,
-            distance: assignment.distance,
-            confidence: assignment.confidence,
-            margin: assignment.margin,
-            alternatives: assignment.alternatives,
-            problematic: assignment.problematic,
-            reasons: assignment.reasons,
-          }
-        : { id: null, name: null, hex: color.color, distance: null, confidence: 0, margin: null, alternatives: [], problematic: false, reasons: [] },
+      parent: assignmentToParentField(assignment, color.color),
     };
   });
 
-  const problematicMatches = matches.filter(isProblematic);
-  const averageConfidence =
-    matches.reduce((acc, m) => acc + (m.pantone.confidence + m.parent.confidence) / 2, 0) / (matches.length || 1);
+  const { problematicMatches, averageConfidence } = summarizeMatches(matches, isProblematic);
 
   return {
     colors: matches,
     problematicMatches,
-    averageConfidence: Math.round(averageConfidence * 100) / 100,
+    averageConfidence,
     parentSet: parentSet ? { id: parentSet.id, version: parentSet.version } : null,
     comparer: comparer ? { id: comparer.id, version: comparer.version } : null,
   };

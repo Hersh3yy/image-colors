@@ -1,0 +1,61 @@
+import { describe, it, expect } from 'vitest'
+import { rematchImage, rematchImages, isLegacyParent } from '@/color/rematch'
+import { nearestSurveyName, createSurveyNamer } from '@/color/names'
+import { deriveParentSet } from '@/color/parentSet'
+import { human32 } from '@/color/parentSets/human32'
+import { css32 } from '@/color/parentSets/css32'
+
+const legacyImage = {
+  name: 'painting.jpg',
+  colors: [
+    { color: '#826644', percentage: 60, pantone: { name: 'ermine', confidence: 90 }, parent: { name: 'Gray', hex: '#808080', distance: 18.2, confidence: 30 } },
+    { color: '#F5F5F5', percentage: 40, pantone: { name: 'snow', confidence: 95 }, parent: { name: 'White', hex: '#FFFFFF', distance: 2.1, confidence: 90 } },
+  ],
+  metadata: { problematicMatches: [], averageConfidence: 76, timestamp: 't0' },
+}
+
+describe('rematchImage', () => {
+  it('re-assigns every colour from its stored hex, keeps the pre-v2 parent as legacyParent, and stamps the set', () => {
+    const out = rematchImage(legacyImage, human32, { problematic: { maxDistance: 15, minMargin: 2 } })
+    expect(out).not.toBe(legacyImage)
+    expect(legacyImage.colors[0].parent.id).toBeUndefined() // input untouched
+    expect(out.colors[0].parent.id).toBeTypeOf('string')
+    expect(out.colors[0].legacyParent).toEqual(legacyImage.colors[0].parent)
+    expect(out.colors[1].parent).toMatchObject({ id: 'white', name: 'White' })
+    expect(out.metadata.parentSet).toEqual({ id: 'human-32', version: 1 })
+    expect(out.metadata.comparer).toEqual({ id: 'deltaE2000', version: 1 })
+    expect(out.metadata.timestamp).toBe('t0')
+    expect(out.metadata.problematicMatches.map((c) => c.color)).toContain('#826644') // still far from everything
+    expect(typeof out.metadata.averageConfidence).toBe('number')
+  })
+
+  it('re-matching twice keeps the original legacyParent', () => {
+    const once = rematchImage(legacyImage, human32)
+    const twice = rematchImage(once, css32)
+    expect(twice.colors[0].legacyParent).toEqual(legacyImage.colors[0].parent)
+    expect(twice.metadata.parentSet).toEqual({ id: 'css-32', version: 0 })
+    expect(rematchImages([legacyImage], css32)).toHaveLength(1)
+  })
+
+  it('recognises a legacy parent by the missing id', () => {
+    expect(isLegacyParent({ name: 'Gray', hex: '#808080' })).toBe(true)
+    expect(isLegacyParent({ id: 'gray', name: 'Gray' })).toBe(false)
+    expect(isLegacyParent(null)).toBe(false)
+  })
+})
+
+describe('survey names', () => {
+  it('names a colour from the survey', () => {
+    expect(nearestSurveyName('#FFFFFF').name).toBe('white')
+    expect(nearestSurveyName('#000000').distance).toBe(0)
+  })
+
+  it('a namer gives title-cased, unique names within one derived set', () => {
+    const namer = createSurveyNamer()
+    expect(namer('#FFFFFF')).toBe('White')
+    expect(namer('#FFFFFF')).toBe('White 2')
+    const swatches = [...Array(10).fill({ hex: '#202020', share: 5 }), ...Array(10).fill({ hex: '#E0E0E0', share: 5 })]
+    const set = deriveParentSet({ swatches, k: 2, namer: createSurveyNamer(), id: 'd' })
+    expect(new Set(set.parents.map((p) => p.name)).size).toBe(2)
+  })
+})

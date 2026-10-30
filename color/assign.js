@@ -6,6 +6,22 @@ import { confidenceFromDistance } from './confidence.js';
 
 export const DEFAULT_PROBLEMATIC = { maxDistance: 20, minMargin: 3 };
 
+/** The `parent` field a Processed Image stores for one colour, from an Assignment. */
+export const assignmentToParentField = (assignment, fallbackHex = null) =>
+  assignment
+    ? {
+        id: assignment.parentId,
+        name: assignment.name,
+        hex: assignment.hex,
+        distance: assignment.distance,
+        confidence: assignment.confidence,
+        margin: assignment.margin,
+        alternatives: assignment.alternatives,
+        problematic: assignment.problematic,
+        reasons: assignment.reasons,
+      }
+    : { id: null, name: null, hex: fallbackHex, distance: null, confidence: 0, margin: null, alternatives: [], problematic: false, reasons: [] };
+
 /**
  * @param {Object} comparer  from createComparer
  * @param {string} hex       the colour to assign
