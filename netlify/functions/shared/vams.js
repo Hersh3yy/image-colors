@@ -146,11 +146,15 @@ const createVamsGateway = ({ http } = {}) => {
     return { data: { id: presetId, attributes: { Name: payload.Name } } };
   };
 
-  // Replace a preset's images wholesale (simplest correct update).
+  // Replace a preset's images wholesale. The new entries are created BEFORE the
+  // old ones are deleted: if a create fails half-way (network, 429, validation)
+  // the preset still has every image it had, instead of none.
   const updatePresetInVams = async (presetId, payload) => {
     await client.put(`/entries/${presetId}`, { title: payload.Name });
-    await deletePresetImages(presetId);
+    const { entries: before } = await getByType("processed-image");
+    const old = before.filter((img) => (img.content?.preset || [])[0] === presetId);
     await createImages(presetId, payload.processed_images || []);
+    await Promise.all(old.map((img) => client.delete(`/entries/${img.id}`)));
     return { data: { id: presetId, attributes: { Name: payload.Name } } };
   };
 

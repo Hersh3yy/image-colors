@@ -95,3 +95,21 @@ describe('parent sets', () => {
     await expect(gw.createParentSetInVams({ name: 'x', colors: [] })).rejects.toThrow(/needs a name and colours/)
   })
 })
+
+describe('updatePresetInVams', () => {
+  it('creates the new images before deleting the old ones, so a failure half-way never empties the preset', async () => {
+    const images = [{ id: 'old-1', title: 'old.jpg', order: 1, content: { preset: [P1], colors: [] } }]
+    const { http, calls } = fakeVams({ presets: [{ id: P1, title: 'Room' }], images })
+    const gw = createVamsGateway({ http })
+    await gw.updatePresetInVams(P1, { Name: 'Room renamed', processed_images: [{ name: 'n1.jpg', colors: [] }, { name: 'n2.jpg', colors: [] }] })
+    const sequence = calls.map((c) => `${c[0]} ${c[1]}`)
+    expect(sequence).toEqual([
+      `put /entries/${P1}`,
+      'get /entries/by-type/processed-image',
+      'post /entries',
+      'post /entries',
+      'delete /entries/old-1',
+    ])
+    expect(calls[0][2]).toEqual({ title: 'Room renamed' })
+  })
+})
