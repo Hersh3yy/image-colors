@@ -3,8 +3,7 @@
 // needed, milliseconds per image: this is what makes parent sets "dynamic"
 // without losing comparability — every result can be re-read under any version.
 import { createComparer, DEFAULT_COMPARER_ID } from './comparers/index.js';
-import { assignColor, assignmentToParentField, DEFAULT_PROBLEMATIC } from './assign.js';
-import { summarizeMatches } from './match.js';
+import { assignColor, assignmentToParentField, summarizeMatches, DEFAULT_PROBLEMATIC } from './assign.js';
 
 /** True when the parent field was written before Parent Colour Sets had ids. */
 export const isLegacyParent = (parent) => Boolean(parent && parent.name && (parent.id === undefined || parent.id === null));

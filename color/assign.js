@@ -50,3 +50,14 @@ export const assignColor = (comparer, hex, rules = {}) => {
     comparer: { id: comparer.id, version: comparer.version },
   };
 };
+
+/** Problematic by distance and margin, both in ΔE units (the v2 rule). */
+export const marginProblematicRule = () => (match) => match.parent.problematic === true;
+
+/** The review list and the average confidence for a set of matched colours. */
+export const summarizeMatches = (matches, isProblematic = marginProblematicRule()) => {
+  const problematicMatches = matches.filter(isProblematic);
+  const averageConfidence =
+    matches.reduce((acc, m) => acc + ((m.pantone?.confidence || 0) + (m.parent?.confidence || 0)) / 2, 0) / (matches.length || 1);
+  return { problematicMatches, averageConfidence: Math.round(averageConfidence * 100) / 100 };
+};

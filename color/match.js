@@ -3,7 +3,7 @@
 // shape the UI and the saved presets already use, plus the new fields.
 import { parentSetFromList } from './parentSet.js';
 import { createComparer, DEFAULT_COMPARER_ID } from './comparers/index.js';
-import { assignColor, assignmentToParentField, DEFAULT_PROBLEMATIC } from './assign.js';
+import { assignColor, assignmentToParentField, marginProblematicRule, summarizeMatches, DEFAULT_PROBLEMATIC } from './assign.js';
 import { findClosestReferenceColor } from './reference.js';
 
 const asParentSet = (parents) => (Array.isArray(parents) ? parentSetFromList(parents) : parents);
@@ -15,16 +15,9 @@ const asParentSet = (parents) => (Array.isArray(parents) ? parentSetFromList(par
 export const legacyProblematicRule = (confidenceThreshold = 20) => (match) =>
   (match.pantone.confidence || 0) < confidenceThreshold || (match.parent.confidence || 0) < confidenceThreshold;
 
-/** Problematic by distance and margin, both in ΔE units (the v2 rule). */
-export const marginProblematicRule = () => (match) => match.parent.problematic === true;
-
-/** The review list and the average confidence for a set of matched colours. */
-export const summarizeMatches = (matches, isProblematic = marginProblematicRule()) => {
-  const problematicMatches = matches.filter(isProblematic);
-  const averageConfidence =
-    matches.reduce((acc, m) => acc + ((m.pantone?.confidence || 0) + (m.parent?.confidence || 0)) / 2, 0) / (matches.length || 1);
-  return { problematicMatches, averageConfidence: Math.round(averageConfidence * 100) / 100 };
-};
+// marginProblematicRule and summarizeMatches live in assign.js (no reference-list
+// dependency) and are re-exported here for existing importers.
+export { marginProblematicRule, summarizeMatches };
 
 /**
  * @param {Array}  analyzedColors  [{ color: hex, percentage }]
