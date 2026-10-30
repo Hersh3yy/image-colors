@@ -17,7 +17,7 @@ One uploaded painting together with the result of analysing it: its colours, per
 _Avoid_: image (alone, when the result is meant), artwork, result
 
 **Analysis Settings**:
-The knobs a run is made with — number of colours (k), sample size, max image size, iterations, confidence threshold, and whether the run is seeded.
+The knobs a run is made with — number of colours (k), sample size, max image size, iterations, the two Problematic Match limits (max distance and min margin, both in ΔE₀₀), and whether the run is seeded.
 _Avoid_: config, options, profile
 
 **Re-analysis**:
@@ -55,7 +55,7 @@ A 0–100 display value derived from Distance for one Match. It is presentation,
 _Avoid_: score, accuracy, certainty
 
 **Problematic Match**:
-A Match whose Distance exceeds the Analysis Settings' confidence threshold and should get a human look.
+A Match whose Distance exceeds the max-distance limit, or whose runner-up Parent Color is within the min-margin limit (a near-tie). Both limits are ΔE₀₀ and live in the Analysis Settings. It should get a human look.
 _Avoid_: weak match, low-confidence match, bad match
 
 ### Learning from people

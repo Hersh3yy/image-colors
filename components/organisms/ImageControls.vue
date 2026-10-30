@@ -334,24 +334,45 @@
               Colours are analysed in CIELAB and matched with CIEDE2000 (ΔE₀₀). These are fixed, not settings.
             </p>
             <div class="space-y-4">
-              <!-- Confidence Threshold -->
+              <!-- Problematic: too far from its parent -->
               <div class="space-y-2">
                 <label class="block text-sm font-medium text-gray-700">
-                  Confidence Threshold
+                  Flag a colour further than
                 </label>
                 <div class="flex items-center space-x-2">
                   <input
-                    v-model.number="settings.confidenceThreshold"
+                    v-model.number="settings.maxParentDistance"
                     type="range"
-                    min="10"
-                    max="50"
-                    step="5"
+                    min="5"
+                    max="30"
+                    step="1"
                     class="w-full"
                   />
-                  <span class="text-sm text-gray-600 w-20 text-right">{{ settings.confidenceThreshold }}%</span>
+                  <span class="text-sm text-gray-600 w-20 text-right">{{ settings.maxParentDistance }} ΔE</span>
                 </div>
                 <p class="text-xs text-gray-500">
-                  Threshold for flagging problematic color matches
+                  ΔE₀₀ from its parent colour. Around 10 already reads as a different colour.
+                </p>
+              </div>
+
+              <!-- Problematic: near-tie with the runner-up -->
+              <div class="space-y-2">
+                <label class="block text-sm font-medium text-gray-700">
+                  Flag a near-tie closer than
+                </label>
+                <div class="flex items-center space-x-2">
+                  <input
+                    v-model.number="settings.minParentMargin"
+                    type="range"
+                    min="0"
+                    max="10"
+                    step="0.5"
+                    class="w-full"
+                  />
+                  <span class="text-sm text-gray-600 w-20 text-right">{{ settings.minParentMargin }} ΔE</span>
+                </div>
+                <p class="text-xs text-gray-500">
+                  When the runner-up parent is this close behind, a person should decide.
                 </p>
               </div>
             </div>

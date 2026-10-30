@@ -25,15 +25,14 @@ export const marginProblematicRule = () => (match) => match.parent.problematic =
  * @param {string} [options.comparerId]           default 'deltaE2000'
  * @param {Object} [options.problematic]          { maxDistance, minMargin } for the Assignment
  * @param {Function} [options.isProblematic]      which matches go to the review list
- *                                                (default: legacy confidence rule)
- * @param {number} [options.confidenceThreshold]  used by the legacy rule
+ *                                                (default: the distance-and-margin rule)
+ * @param {number} [options.confidenceThreshold]  only for legacyProblematicRule callers
  */
 export const matchColors = (analyzedColors, parents = [], options = {}) => {
   const {
     comparerId = DEFAULT_COMPARER_ID,
     problematic = DEFAULT_PROBLEMATIC,
-    confidenceThreshold = 20,
-    isProblematic = legacyProblematicRule(confidenceThreshold),
+    isProblematic = marginProblematicRule(),
   } = options;
 
   const hasParents = Array.isArray(parents) ? parents.length > 0 : parents?.parents?.length > 0;

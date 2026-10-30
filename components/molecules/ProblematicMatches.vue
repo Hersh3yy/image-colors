@@ -4,7 +4,7 @@
       <h4 class="font-medium text-yellow-800">Colors Needing Attention</h4>
       <MoleculesInfoTooltip 
         width="lg"
-        content="These colors have high distance values. Your feedback would be especially valuable for improving the matching system."
+        content="Colours that are far from their parent colour, or a near-tie between two parents. Both limits are set in Settings (in ΔE₀₀). A person should decide these."
       />
     </div>
     
@@ -19,7 +19,7 @@
           <div>
             <span class="font-medium">{{ getColorDescription(match.color) }}</span>
             <span class="ml-2 text-yellow-600 text-xs">
-              Distance: {{ match.parent.distance?.toFixed(1) }} Δ
+              {{ reasonText(match) }}
             </span>
           </div>
           <AtomsBaseButton 
@@ -48,6 +48,18 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['feedback', 'copy']);
+
+/** Why this match is on the list: too far from its parent, a near-tie, or both. */
+const reasonText = (match) => {
+  const parent = match.parent || {};
+  const parts = [];
+  if (parent.reasons?.includes('distance')) parts.push(`ΔE ${parent.distance?.toFixed(1)} from ${parent.name}`);
+  if (parent.reasons?.includes('margin') && parent.alternatives?.[1]) {
+    parts.push(`${parent.alternatives[1].name} is only ${parent.margin?.toFixed(1)} ΔE further`);
+  }
+  if (!parts.length) parts.push(`Distance: ${parent.distance?.toFixed(1)} Δ`);
+  return parts.join(' · ');
+};
 
 // Import color utilities
 const colorUtils = useColorUtils();

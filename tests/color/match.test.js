@@ -35,7 +35,9 @@ describe('matchColors', () => {
     expect(parentSet).toBeNull()
   })
 
-  it('problematic rules: legacy confidence threshold vs distance-and-margin', () => {
+  it('problematic rules: distance-and-margin by default, legacy confidence threshold on request', () => {
+    const byDefault = matchColors(analyzed, css32, { problematic: { maxDistance: 1, minMargin: 0 } })
+    expect(byDefault.problematicMatches.length).toBe(byDefault.colors.filter((c) => c.parent.problematic).length)
     const legacy = matchColors(analyzed, css32, { isProblematic: legacyProblematicRule(99) })
     expect(legacy.problematicMatches).toHaveLength(3)
     const margin = matchColors(analyzed, css32, { problematic: { maxDistance: 1, minMargin: 0 }, isProblematic: marginProblematicRule() })

@@ -14,7 +14,7 @@
       </div>
       <div class="flex justify-between">
         <span>Distance Method:</span>
-        <span class="font-medium">{{ analysisSettings?.distanceMethod || 'DELTA_E' }}</span>
+        <span class="font-medium">ΔE₀₀ (CIEDE2000)</span>
       </div>
       <div class="flex justify-between">
         <span>Sample Size:</span>
@@ -24,9 +24,17 @@
         <span>Color Clusters:</span>
         <span class="font-medium">{{ analysisSettings?.k || '13' }}</span>
       </div>
-      <div class="flex justify-between">
-        <span>Confidence Threshold:</span>
-        <span class="font-medium">{{ analysisSettings?.confidenceThreshold || '20' }}%</span>
+      <div v-if="analysisSettings?.maxParentDistance !== undefined" class="flex justify-between">
+        <span>Flag further than:</span>
+        <span class="font-medium">{{ analysisSettings.maxParentDistance }} ΔE</span>
+      </div>
+      <div v-if="analysisSettings?.minParentMargin !== undefined" class="flex justify-between">
+        <span>Flag near-ties within:</span>
+        <span class="font-medium">{{ analysisSettings.minParentMargin }} ΔE</span>
+      </div>
+      <div v-if="analysisSettings?.confidenceThreshold !== undefined" class="flex justify-between">
+        <span>Confidence threshold (old rule):</span>
+        <span class="font-medium">{{ analysisSettings.confidenceThreshold }}%</span>
       </div>
     </div>
   </div>

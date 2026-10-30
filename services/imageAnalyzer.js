@@ -27,7 +27,8 @@ export const settingsToAnalysisOptions = (settings = {}) => {
     k: settings.k ?? 13,                            // 3-20
     maxImageSize: settings.maxImageSize ?? DEFAULT_MAX_IMAGE_SIZE, // 200-1600px
     maxIterations: settings.maxIterations ?? 30,    // 10-100
-    confidenceThreshold: settings.confidenceThreshold ?? 20, // 10-50
+    maxParentDistance: settings.maxParentDistance ?? 15,   // ΔE₀₀, 5-30
+    minParentMargin: settings.minParentMargin ?? 2,        // ΔE₀₀, 0-10
   };
   if (settings.reproducibleRuns) options.seed = REPRODUCIBLE_SEED;
   return options;
@@ -63,10 +64,11 @@ export const analyzeImage = async (
     console.log(`Extracted ${analyzedColors.length} colors from image`);
 
     // Step 2: name each colour from the reference list and assign it to a parent
-    // (Comparer = CIEDE2000 nearest prototype; the legacy confidence rule still
-    // decides what is listed as problematic).
+    // (Comparer = CIEDE2000 nearest prototype). A match is problematic when it is
+    // further than maxParentDistance from its parent or a near-tie (margin below
+    // minParentMargin) — both in ΔE₀₀.
     const matchedColors = matchColors(analyzedColors, parentColors, {
-      confidenceThreshold: options.confidenceThreshold
+      problematic: { maxDistance: options.maxParentDistance, minMargin: options.minParentMargin }
     });
 
     // Step 3: Prepare final result with metadata
@@ -79,7 +81,8 @@ export const analyzeImage = async (
         k: options.k,
         maxImageSize: options.maxImageSize,
         maxIterations: options.maxIterations,
-        confidenceThreshold: options.confidenceThreshold,
+        maxParentDistance: options.maxParentDistance,
+        minParentMargin: options.minParentMargin,
         reproducibleRuns: options.seed !== undefined,
         seed: options.seed
       },

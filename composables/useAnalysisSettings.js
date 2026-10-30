@@ -18,9 +18,12 @@ export const defaultSettings = {
   reproducibleRuns: false,   // false: random start each run (variation is expected and wanted)
                              // true: fixed seed, so the same image + settings give the same result
 
-  // Color Matching Settings
-  confidenceThreshold: 20,   // Threshold for flagging problematic matches (10-50%)
+  // Problematic matches — both limits in ΔE₀₀ (CONTEXT.md "Problematic Match")
+  maxParentDistance: 15,     // flag a colour further than this from its parent (5-30)
+  minParentMargin: 2,        // flag a near-tie: runner-up parent closer than this (0-10)
 };
+
+const num = (value, fallback) => (typeof value === 'number' && !Number.isNaN(value) ? value : fallback);
 
 /**
  * Validate numeric settings to ensure they are within acceptable ranges
@@ -38,12 +41,14 @@ export const validateSettingsRanges = (settings) => {
   validated.maxIterations = Math.max(10, Math.min(100, validated.maxIterations || defaultSettings.maxIterations));
   validated.reproducibleRuns = Boolean(validated.reproducibleRuns);
 
-  // Color Matching Settings
-  validated.confidenceThreshold = Math.max(10, Math.min(50, validated.confidenceThreshold || defaultSettings.confidenceThreshold));
+  // Problematic-match limits
+  validated.maxParentDistance = Math.max(5, Math.min(30, num(validated.maxParentDistance, defaultSettings.maxParentDistance)));
+  validated.minParentMargin = Math.max(0, Math.min(10, num(validated.minParentMargin, defaultSettings.minParentMargin)));
 
   // Drop settings that no longer exist (older localStorage payloads carried them)
   delete validated.colorSpace;
   delete validated.distanceMethod;
+  delete validated.confidenceThreshold;
 
   return validated;
 };
