@@ -1,0 +1,63 @@
+import { describe, it, expect, beforeEach } from 'vitest'
+import { normalizeParentColors, upsertParentColor, removeParentColor, defaultParentColors, useParentColors } from '@/composables/useParentColors'
+
+describe('normalizeParentColors', () => {
+  it('gives id-less entries a slug id, keeps existing ids, dedupes, drops invalid ones', () => {
+    const list = normalizeParentColors([
+      { name: 'Dark Gray', hex: '#404040' },
+      { id: 1712345678, name: 'My Ochre', hex: '#cc7722' },
+      { name: 'Dark Gray', hex: '#303030' },
+      { name: '', hex: '#000000' },
+      { name: 'Broken', hex: 'nope' },
+    ])
+    expect(list.map((c) => c.id)).toEqual(['dark-gray', '1712345678', 'dark-gray-2'])
+    expect(list[1].hex).toBe('#CC7722')
+  })
+
+  it('the defaults are the 32 css colours with stable ids', () => {
+    const defaults = defaultParentColors()
+    expect(defaults).toHaveLength(32)
+    expect(defaults[0]).toEqual({ id: 'red', name: 'Red', hex: '#FF0000' })
+    expect(new Set(defaults.map((c) => c.id)).size).toBe(32)
+  })
+})
+
+describe('upsertParentColor / removeParentColor', () => {
+  const defaults = defaultParentColors()
+
+  it('editing Navy changes Navy only — Red is untouched', () => {
+    const navy = defaults.find((c) => c.id === 'navy')
+    const list = upsertParentColor(defaults, { ...navy, name: 'Ultramarine', hex: '#120a8f' })
+    expect(list).toHaveLength(32)
+    expect(list.find((c) => c.id === 'navy')).toEqual({ id: 'navy', name: 'Ultramarine', hex: '#120A8F' })
+    expect(list.find((c) => c.id === 'red')).toEqual({ id: 'red', name: 'Red', hex: '#FF0000' })
+  })
+
+  it('adding a colour without an id appends it with a slug id', () => {
+    const list = upsertParentColor(defaults, { name: 'Raw Umber', hex: '#826644' })
+    expect(list).toHaveLength(33)
+    expect(list[32]).toEqual({ id: 'raw-umber', name: 'Raw Umber', hex: '#826644' })
+  })
+
+  it('deleting one default removes exactly that one; a missing id removes nothing', () => {
+    expect(removeParentColor(defaults, 'lime')).toHaveLength(31)
+    expect(removeParentColor(defaults, 'lime').some((c) => c.id === 'lime')).toBe(false)
+    expect(removeParentColor(defaults, undefined)).toHaveLength(32)
+  })
+})
+
+describe('useParentColors (localStorage migration)', () => {
+  beforeEach(() => localStorage.clear())
+
+  it('migrates a list saved before ids existed', () => {
+    localStorage.setItem('parentColors', JSON.stringify([{ name: 'Red', hex: '#FF0000' }, { name: 'Blue', hex: '#0000FF' }]))
+    const { parentColors } = useParentColors()
+    expect(parentColors.value.map((c) => c.id)).toEqual(['red', 'blue'])
+  })
+
+  it('falls back to the defaults when the saved list is unusable', () => {
+    localStorage.setItem('parentColors', JSON.stringify([{ hex: '#FF0000' }]))
+    const { parentColors } = useParentColors()
+    expect(parentColors.value).toHaveLength(32)
+  })
+})

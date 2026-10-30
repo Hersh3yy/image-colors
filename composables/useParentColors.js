@@ -1,88 +1,86 @@
 /**
- * useParentColors.js - Composable for managing parent colors
- * 
- * This composable provides functionality for:
- * - Default parent colors definition
- * - Parent color management
- * - Parent color storage and retrieval
+ * useParentColors.js — the active parent colours (the list the app matches
+ * against), shared app-wide and persisted in localStorage.
+ *
+ * Every parent carries a STABLE ID. Edits and deletes go by id, never by name
+ * (names get edited) and never by position. The defaults are the css-32 set
+ * from color/parentSets; lists saved before ids existed are migrated on load.
  */
 
 import { onMounted, getCurrentInstance } from 'vue';
 import { useState } from '#app';
+import { CSS32_PARENTS } from '@/color/parentSets/css32';
+import { slugify } from '@/color/parentSet';
+import { isValidColor, normalizeHex } from '@/color/space';
+
+/** The shipped defaults, each with its stable id. */
+export const defaultParentColors = () => CSS32_PARENTS.map((p) => ({ id: slugify(p.name), name: p.name, hex: p.hex }));
+
+/**
+ * Make a list safe: every entry gets a unique string id (kept when present,
+ * otherwise a slug of the name), a canonical hex and a trimmed name. Entries
+ * without a name or with an invalid colour are dropped.
+ */
+export const normalizeParentColors = (list) => {
+  if (!Array.isArray(list)) return [];
+  const taken = new Set();
+  const out = [];
+  for (const entry of list) {
+    if (!entry || typeof entry.name !== 'string' || !entry.name.trim() || !isValidColor(entry.hex)) continue;
+    const name = entry.name.trim();
+    let id = entry.id !== undefined && entry.id !== null && String(entry.id).trim() ? String(entry.id) : slugify(name);
+    if (taken.has(id)) {
+      const base = id;
+      let n = 2;
+      while (taken.has(`${base}-${n}`)) n++;
+      id = `${base}-${n}`;
+    }
+    taken.add(id);
+    out.push({ ...entry, id, name, hex: normalizeHex(entry.hex) });
+  }
+  return out;
+};
+
+/** Add a new parent or replace the one with the same id. Pure; returns a new list. */
+export const upsertParentColor = (list, colorData) => {
+  const current = normalizeParentColors(list);
+  if (colorData?.id !== undefined && colorData?.id !== null && current.some((c) => c.id === String(colorData.id))) {
+    return current.map((c) => (c.id === String(colorData.id) ? { ...c, ...colorData, id: c.id, hex: normalizeHex(colorData.hex), name: String(colorData.name).trim() } : c));
+  }
+  return normalizeParentColors([...current, { ...colorData, id: undefined }]);
+};
+
+/** Remove the parent with this id. Pure; a missing or empty id removes nothing. */
+export const removeParentColor = (list, id) => {
+  if (id === undefined || id === null || String(id) === '') return [...list];
+  return list.filter((c) => c.id !== String(id));
+};
 
 export function useParentColors() {
-  // Default set of parent colors
-  const defaultParentColors = [
-    { name: "Red", hex: "#FF0000" },
-    { name: "Dark Red", hex: "#8B0000" },
-    { name: "Salmon", hex: "#FA8072" },
-    { name: "Pink", hex: "#FFC0CB" },
-    { name: "Hot Pink", hex: "#FF69B4" },
-    { name: "Orange", hex: "#FFA500" },
-    { name: "Dark Orange", hex: "#FF8C00" },
-    { name: "Coral", hex: "#FF7F50" },
-    { name: "Gold", hex: "#FFD700" },
-    { name: "Yellow", hex: "#FFFF00" },
-    { name: "Lime", hex: "#00FF00" },
-    { name: "Green", hex: "#008000" },
-    { name: "Forest Green", hex: "#228B22" },
-    { name: "Olive", hex: "#808000" },
-    { name: "Mint", hex: "#98FB98" },
-    { name: "Teal", hex: "#008080" },
-    { name: "Cyan", hex: "#00FFFF" },
-    { name: "Sky Blue", hex: "#87CEEB" },
-    { name: "Light Blue", hex: "#ADD8E6" },
-    { name: "Blue", hex: "#0000FF" },
-    { name: "Navy", hex: "#000080" },
-    { name: "Purple", hex: "#800080" },
-    { name: "Violet", hex: "#EE82EE" },
-    { name: "Magenta", hex: "#FF00FF" },
-    { name: "Brown", hex: "#A52A2A" },
-    { name: "Chocolate", hex: "#D2691E" },
-    { name: "Tan", hex: "#D2B48C" },
-    { name: "White", hex: "#FFFFFF" },
-    { name: "Silver", hex: "#C0C0C0" },
-    { name: "Gray", hex: "#808080" },
-    { name: "Dark Gray", hex: "#404040" },
-    { name: "Black", hex: "#000000" }
-  ];
-
   // One shared state for the whole app. Every caller (app.vue, ImageControls,
   // the reset handler) used to get its own ref, so edits in one place never
   // showed up in another and the prop/emit chain papered over it.
-  const parentColors = useState('parentColors', () => [...defaultParentColors]);
+  const parentColors = useState('parentColors', () => defaultParentColors());
 
-  // Check if we're in a browser environment
   const isBrowser = () => typeof window !== 'undefined' && window.localStorage;
 
-  /**
-   * Load saved parent colors from local storage or use defaults
-   */
+  /** Load saved parent colours from local storage (migrating id-less lists) or use defaults. */
   const loadParentColors = () => {
-    if (!isBrowser()) {
-      return; // Skip localStorage operations if not in browser
-    }
-    
+    if (!isBrowser()) return;
     try {
       const savedColors = localStorage.getItem('parentColors');
       if (savedColors) {
-        parentColors.value = JSON.parse(savedColors);
+        const normalized = normalizeParentColors(JSON.parse(savedColors));
+        parentColors.value = normalized.length ? normalized : defaultParentColors();
       }
     } catch (error) {
       console.error('Error loading parent colors:', error);
-      // If there's an error, fall back to defaults
-      parentColors.value = [...defaultParentColors];
+      parentColors.value = defaultParentColors();
     }
   };
 
-  /**
-   * Save current parent colors to local storage
-   */
   const saveParentColors = () => {
-    if (!isBrowser()) {
-      return; // Skip localStorage operations if not in browser
-    }
-    
+    if (!isBrowser()) return;
     try {
       localStorage.setItem('parentColors', JSON.stringify(parentColors.value));
     } catch (error) {
@@ -90,43 +88,30 @@ export function useParentColors() {
     }
   };
 
-  /**
-   * Update parent colors
-   * @param {Array} newColors - New parent colors
-   */
+  /** Replace the list (normalised: ids kept, missing ids assigned). */
   const updateParentColors = (newColors) => {
-    parentColors.value = newColors;
+    parentColors.value = normalizeParentColors(newColors);
     saveParentColors();
   };
 
-  /**
-   * Reset parent colors to defaults
-   */
   const resetParentColors = () => {
-    parentColors.value = [...defaultParentColors];
+    parentColors.value = defaultParentColors();
     saveParentColors();
   };
 
-  /**
-   * Get the hex value for a named parent color
-   * @param {string} name - Name of the parent color
-   * @returns {string} - Hex color value or default if not found
-   */
+  /** Hex for a parent by name; '#CCCCCC' when the name is not in the list. */
   const getParentColorByName = (name) => {
-    const color = parentColors.value.find(c => c.name === name);
-    return color ? color.hex : '#CCCCCC'; // Default gray if not found
+    const color = parentColors.value.find((c) => c.name === name);
+    return color ? color.hex : '#CCCCCC';
   };
 
-  // Only load colors from localStorage in the browser environment
-  // During SSR, we'll use the default colors
   if (isBrowser()) {
     loadParentColors();
   } else {
-    // In SSR context, just use the defaults
-    parentColors.value = [...defaultParentColors];
+    parentColors.value = defaultParentColors();
   }
 
-  // For client-side hydration, load colors once mounted. Only register the hook
+  // For client-side hydration, load colours once mounted. Only register the hook
   // when called from a component setup (the reset handler calls this inside a
   // click handler, where onMounted would just warn).
   if (getCurrentInstance()) {
@@ -141,4 +126,4 @@ export function useParentColors() {
     resetParentColors,
     getParentColorByName
   };
-} 
+}

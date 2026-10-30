@@ -119,7 +119,8 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from "vue";
+import { ref } from "vue";
+import { upsertParentColor, removeParentColor, normalizeParentColors } from "@/composables/useParentColors";
 // Components auto-imported by Nuxt
 
 const props = defineProps({
@@ -142,24 +143,15 @@ const openEditModal = (color = null) => {
   showModal.value = true;
 };
 
+// Edits and deletes go by the parent's stable id. (Before ids existed, editing
+// any default overwrote the first one and deleting one default deleted all 32.)
 const handleSave = (colorData) => {
-  const updatedColors = [...props.colors];
-  if (colorData.id) {
-    const index = updatedColors.findIndex((c) => c.id === colorData.id);
-    updatedColors[index] = colorData;
-  } else {
-    colorData.id = Date.now();
-    updatedColors.push(colorData);
-  }
-  emit("update:colors", updatedColors);
+  emit("update:colors", upsertParentColor(props.colors, colorData));
   showModal.value = false;
 };
 
 const handleDelete = (colorId) => {
-  emit(
-    "update:colors",
-    props.colors.filter((color) => color.id !== colorId)
-  );
+  emit("update:colors", removeParentColor(props.colors, colorId));
   showModal.value = false;
 };
 
@@ -180,15 +172,13 @@ const saveJsonChanges = () => {
     if (!Array.isArray(parsedColors)) {
       throw new Error("Colors must be an array");
     }
-
-    // Validate each color object
     parsedColors.forEach((color) => {
-      if (!color.hex || !color.name) {
-        throw new Error("Each color must have hex, and name properties");
+      if (!color || !color.hex || !color.name) {
+        throw new Error("Each color must have hex and name properties");
       }
     });
-
-    emit("update:colors", parsedColors);
+    // Entries keep their ids; new ones get a slug of their name.
+    emit("update:colors", normalizeParentColors(parsedColors));
     showJsonEditor.value = false;
     jsonError.value = "";
   } catch (error) {
