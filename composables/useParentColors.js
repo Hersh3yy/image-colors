@@ -7,11 +7,14 @@
  * from color/parentSets; lists saved before ids existed are migrated on load.
  */
 
-import { onMounted, getCurrentInstance } from 'vue';
+import { computed, onMounted, getCurrentInstance } from 'vue';
 import { useState } from '#app';
-import { CSS32_PARENTS } from '@/color/parentSets/css32';
-import { slugify } from '@/color/parentSet';
+import { CSS32_PARENTS, css32 } from '@/color/parentSets/css32';
+import { createParentSet, slugify } from '@/color/parentSet';
 import { isValidColor, normalizeHex } from '@/color/space';
+
+/** Where the working list came from: a saved/built-in set, or null for an unsaved draft. */
+export const DEFAULT_SOURCE = { id: css32.id, version: css32.version, name: css32.name, builtin: true };
 
 /** The shipped defaults, each with its stable id. */
 export const defaultParentColors = () => CSS32_PARENTS.map((p) => ({ id: slugify(p.name), name: p.name, hex: p.hex }));
@@ -61,8 +64,26 @@ export function useParentColors() {
   // the reset handler) used to get its own ref, so edits in one place never
   // showed up in another and the prop/emit chain papered over it.
   const parentColors = useState('parentColors', () => defaultParentColors());
+  // The set the working list was loaded from; null once it has been edited.
+  const source = useState('parentColorsSource', () => ({ ...DEFAULT_SOURCE }));
 
   const isBrowser = () => typeof window !== 'undefined' && window.localStorage;
+
+  /**
+   * The working list as a Parent Colour Set value for matching. Carries the
+   * source's id and version when the list is unedited, so results are stamped
+   * with the set they were matched against; an edited list is 'local' v0.
+   */
+  const activeParentSet = computed(() =>
+    createParentSet({
+      id: source.value?.id || 'local',
+      version: source.value?.version ?? 0,
+      name: source.value?.name || 'Local parent colours (unsaved)',
+      parents: parentColors.value,
+    })
+  );
+
+  const isDraft = computed(() => !source.value);
 
   /** Load saved parent colours from local storage (migrating id-less lists) or use defaults. */
   const loadParentColors = () => {
@@ -72,6 +93,9 @@ export function useParentColors() {
       if (savedColors) {
         const normalized = normalizeParentColors(JSON.parse(savedColors));
         parentColors.value = normalized.length ? normalized : defaultParentColors();
+        const savedSource = localStorage.getItem('parentColorsSource');
+        // Lists saved before sources existed are edited css-32 lists: a draft.
+        source.value = savedSource ? JSON.parse(savedSource) : null;
       }
     } catch (error) {
       console.error('Error loading parent colors:', error);
@@ -83,19 +107,37 @@ export function useParentColors() {
     if (!isBrowser()) return;
     try {
       localStorage.setItem('parentColors', JSON.stringify(parentColors.value));
+      localStorage.setItem('parentColorsSource', JSON.stringify(source.value));
     } catch (error) {
       console.error('Error saving parent colors:', error);
     }
   };
 
-  /** Replace the list (normalised: ids kept, missing ids assigned). */
+  /** Replace the list (normalised: ids kept, missing ids assigned). The list becomes a draft. */
   const updateParentColors = (newColors) => {
     parentColors.value = normalizeParentColors(newColors);
+    source.value = null;
+    saveParentColors();
+  };
+
+  /** Load a saved or built-in set ({ id, name, version, colors }) as the working list. */
+  const loadParentSet = (set) => {
+    const colors = normalizeParentColors(set.colors || set.parents || []);
+    if (!colors.length) throw new Error('That set has no colours');
+    parentColors.value = colors;
+    source.value = { id: set.id, version: Number(set.version) || 0, name: set.name, builtin: Boolean(set.builtin) };
+    saveParentColors();
+  };
+
+  /** After the working list was frozen as a version: it is now that version. */
+  const markSavedAs = (set) => {
+    source.value = { id: set.id, version: Number(set.version) || 0, name: set.name, builtin: false };
     saveParentColors();
   };
 
   const resetParentColors = () => {
     parentColors.value = defaultParentColors();
+    source.value = { ...DEFAULT_SOURCE };
     saveParentColors();
   };
 
@@ -109,6 +151,7 @@ export function useParentColors() {
     loadParentColors();
   } else {
     parentColors.value = defaultParentColors();
+    source.value = { ...DEFAULT_SOURCE };
   }
 
   // For client-side hydration, load colours once mounted. Only register the hook
@@ -122,7 +165,12 @@ export function useParentColors() {
 
   return {
     parentColors,
+    source,
+    activeParentSet,
+    isDraft,
     updateParentColors,
+    loadParentSet,
+    markSavedAs,
     resetParentColors,
     getParentColorByName
   };

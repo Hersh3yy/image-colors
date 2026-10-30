@@ -78,10 +78,12 @@
       :colors="parentColors" 
       :presets="presets"
       :processed-images="processedImages" 
+      :current-images="currentImages"
       :analysis-status="analysisStatus" 
       :preset-status="presetStatus"
       @analyze="handleAnalysis"
       @update:colors="updateParentColors"
+      @rematch="handleRematch"
       @loadPreset="handleLoadPreset"
       @saveAsPreset="handleSaveAsPreset" 
       @updateSettings="handleSettingsUpdate" 
@@ -106,6 +108,7 @@ import { usePresets } from '@/composables/usePresets';
 import { useAnalysisSettings } from '@/composables/useAnalysisSettings';
 import { useParentColors } from '@/composables/useParentColors';
 import { useColorFeedback } from '@/composables/useColorFeedback';
+import { rematchImages } from '@/color/rematch';
 
 /**
  * Add Highcharts script for data visualization
@@ -154,8 +157,9 @@ const {
 // reanalysis silently ran with {} and the settings toast never fired.)
 const analysisSettings = useAnalysisSettings();
 
-// Parent Colors
-const { parentColors, updateParentColors } = useParentColors();
+// Parent Colors — the working list, and the Parent Colour Set it stands for
+// (stamped on every result so it can be re-read under another version later).
+const { parentColors, updateParentColors, activeParentSet } = useParentColors();
 
 // Color Feedback System
 const colorFeedback = useColorFeedback();
@@ -211,7 +215,7 @@ const handleAnalysis = async ({ files, settings: providedSettings }) => {
   
   await handleImageAnalysis({
     files,
-    parentColors: parentColors.value,
+    parentColors: activeParentSet.value,
     analysisSettings: currentSettings,
     activePreset: activePreset.value,
     activePresetImages: activePresetImages.value
@@ -233,7 +237,7 @@ const handleReanalysis = async (image, index) => {
     
     await handleImageReanalysis(
       image,
-      parentColors.value || [],
+      activeParentSet.value,
       currentSettings,
       activePreset.value,
       activePresetImages.value || []
@@ -271,6 +275,27 @@ const handleDeletePreset = async () => {
   await handlePresetDelete(
     showNotification, 
     (error) => showNotification(error, "error")
+  );
+};
+
+/**
+ * Re-assign every colour of the images on screen to the active Parent Colour
+ * Set, from their stored hexes. Nothing is persisted until the preset is saved.
+ */
+const handleRematch = () => {
+  const images = currentImages.value;
+  if (!images.length) return;
+  const settings = analysisSettings?.settings?.value || {};
+  const rematched = rematchImages(images, activeParentSet.value, {
+    problematic: { maxDistance: settings.maxParentDistance ?? 15, minMargin: settings.minParentMargin ?? 2 }
+  });
+  if (activePreset.value) activePresetImages.value = rematched;
+  else processedImages.value = rematched;
+  const set = activeParentSet.value;
+  showNotification(
+    `Re-matched ${images.length} image${images.length === 1 ? '' : 's'} against ${set.name} v${set.version}` +
+      (activePreset.value ? " — click 'Save Changes' to keep it." : '.'),
+    'info'
   );
 };
 

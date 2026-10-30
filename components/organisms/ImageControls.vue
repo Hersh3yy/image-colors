@@ -180,10 +180,15 @@
               Reset to Default
             </button>
           </div>
-                  <OrganismsParentColors
-          :colors="colors"
-          @update:colors="$emit('update:colors', $event)"
-        />
+          <OrganismsParentSetBar
+            :images="currentImages"
+            @update:colors="$emit('update:colors', $event)"
+            @rematch="$emit('rematch')"
+          />
+          <OrganismsParentColors
+            :colors="colors"
+            @update:colors="$emit('update:colors', $event)"
+          />
         </div>
 
         <!-- Presets Grid -->
@@ -542,6 +547,11 @@ const props = defineProps({
     type: Array,
     required: true,
   },
+  /** The images on screen (active preset or processed list) — for deriving and re-matching parent colours. */
+  currentImages: {
+    type: Array,
+    default: () => [],
+  },
   analysisStatus: {
     type: Object,
     default: () => ({
@@ -560,6 +570,7 @@ const emit = defineEmits([
   "analyze",
   "filesSelected",
   "update:colors",
+  "rematch",
   "loadPreset",
   "saveAsPreset",
   "updateSettings"
@@ -678,14 +689,10 @@ watch(settings, (newSettings) => {
 }, { deep: true });
 
 const handleResetParentColors = () => {
-  // Shared state: resetting here is visible to app.vue as well.
-  const { resetParentColors, parentColors } = useParentColors();
+  // Shared state: resetting here is visible to app.vue as well (no emit — an
+  // update:colors would mark the fresh defaults as an unsaved draft).
+  const { resetParentColors } = useParentColors();
   resetParentColors();
-
-  // Show a toast notification
-  showToast('Parent colors reset to defaults', 'info');
-  
-  // Emit the event to update the parent component
-  emit('update:colors', [...parentColors.value]);
+  showToast('Parent colors reset to the built-in css-32 set', 'info');
 };
 </script>

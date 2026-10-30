@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { normalizeParentColors, upsertParentColor, removeParentColor, defaultParentColors, useParentColors } from '@/composables/useParentColors'
+import { __resetNuxtState } from '#app'
 
 describe('normalizeParentColors', () => {
   it('gives id-less entries a slug id, keeps existing ids, dedupes, drops invalid ones', () => {
@@ -47,7 +48,7 @@ describe('upsertParentColor / removeParentColor', () => {
 })
 
 describe('useParentColors (localStorage migration)', () => {
-  beforeEach(() => localStorage.clear())
+  beforeEach(() => { localStorage.clear(); __resetNuxtState() })
 
   it('migrates a list saved before ids existed', () => {
     localStorage.setItem('parentColors', JSON.stringify([{ name: 'Red', hex: '#FF0000' }, { name: 'Blue', hex: '#0000FF' }]))
@@ -59,5 +60,35 @@ describe('useParentColors (localStorage migration)', () => {
     localStorage.setItem('parentColors', JSON.stringify([{ hex: '#FF0000' }]))
     const { parentColors } = useParentColors()
     expect(parentColors.value).toHaveLength(32)
+  })
+
+  it('a list saved before sources existed loads as a draft (local v0)', () => {
+    localStorage.setItem('parentColors', JSON.stringify([{ name: 'Red', hex: '#FF0000' }]))
+    const { source, activeParentSet, isDraft } = useParentColors()
+    expect(source.value).toBeNull()
+    expect(isDraft.value).toBe(true)
+    expect(activeParentSet.value).toMatchObject({ id: 'local', version: 0 })
+  })
+})
+
+describe('useParentColors (sources)', () => {
+  beforeEach(() => { localStorage.clear(); __resetNuxtState() })
+
+  it('starts on the built-in css-32, becomes a draft when edited, and carries a loaded set\'s id into the active set', () => {
+    const pc = useParentColors()
+    expect(pc.source.value).toMatchObject({ id: 'css-32', version: 0, builtin: true })
+    expect(pc.activeParentSet.value.id).toBe('css-32')
+    pc.updateParentColors([...pc.parentColors.value, { name: 'Ochre', hex: '#CC7722' }])
+    expect(pc.isDraft.value).toBe(true)
+    expect(pc.activeParentSet.value).toMatchObject({ id: 'local', version: 0 })
+    pc.loadParentSet({ id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', name: 'Benjamin', version: 2, colors: [{ id: 'ochre', name: 'Ochre', hex: '#CC7722' }] })
+    expect(pc.parentColors.value).toEqual([{ id: 'ochre', name: 'Ochre', hex: '#CC7722' }])
+    expect(pc.activeParentSet.value).toMatchObject({ id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', version: 2, name: 'Benjamin' })
+    expect(JSON.parse(localStorage.getItem('parentColorsSource')).id).toBe('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb')
+    pc.markSavedAs({ id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', name: 'Benjamin', version: 3 })
+    expect(pc.source.value).toMatchObject({ id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', version: 3, builtin: false })
+    pc.resetParentColors()
+    expect(pc.source.value.id).toBe('css-32')
+    expect(() => pc.loadParentSet({ id: 'x', name: 'empty', version: 1, colors: [] })).toThrow(/no colours/)
   })
 })
