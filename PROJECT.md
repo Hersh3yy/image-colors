@@ -10,7 +10,7 @@
 
 **What it is** · A Nuxt app that reads a painting, extracts its dominant colours, matches each to a parent colour and a Pantone reference, and saves sets of analysed images as presets. Client: the artist Benjamin Gijzel. Long-term goal: which colours evoke which moods in museum paintings.
 **Stack** · Nuxt 3 · Vue 3 · Tailwind · Netlify Functions · DO Spaces · chroma-js + ml-kmeans
-**Status** · 🟢 v2 arc — Track A done; VAMS read+write wired (`CMS_SOURCE=vams`), 22 presets migrated; **core audit + v2 plan written 2026-10-30** (`docs/v2-core-audit-and-plan.md`); core rework on branch `V2`. Next: Phase 1 (`color/` module + comparers + harness, delete the learning stacks), then versioned Parent Colour Sets, then Judgements + Play v2.
+**Status** · 🟢 v2 arc — Track A done; VAMS read+write wired (`CMS_SOURCE=vams`), 22 presets migrated; **core audit + v2 plan written and Phase 1 landed 2026-10-30** (`docs/v2-core-audit-and-plan.md`; 7 commits on branch `V2`: `color/` module, Comparers, stable parent ids, ΔE limits, learning stacks gone, `npm run eval`). Next: Phase 2 (versioned Parent Colour Sets on VAMS), then Judgements + Play v2.
 **Repo** · GitHub `Hersh3yy/image-colors` · **core rework on `V2`** (branched from `image-colors-v2` on 2026-10-30; rule: every commit functional on its own, one clear sentence each). `image-colors-v2` stays the VAMS-cutover base (tracks origin; merges to `main` when sure). VAMS side is already on VAMS `main`.
 **Hosting** · Netlify · files on the `bengijzel` DO Spaces bucket · content on VAMS (prod DB; VAMS write routes await deploy)
 **ClickUp** · list `901507464634`
@@ -22,9 +22,10 @@
 
 ```bash
 npm install
-npx vitest run     # tests (green)
+npx vitest run     # tests (green, 63)
 npx nuxt build     # build (green)
 npm run dev        # local dev
+npm run eval       # harness: Comparers on the corpus dump, Judgements, derive a Parent Colour Set (see scripts/eval.mjs)
 ```
 
 **Pick up on another machine (v2):**
@@ -47,7 +48,7 @@ Full detail in `docs/image-colors-atlas.html` and `docs/audit-*.md`.
 
 | Sev | Issue | Where |
 |---|---|---|
-| open | Two `colorUtils` define `calculateConfidence` with opposite meanings (score vs distance) | `services/colorUtils.js` · `composables/useColorUtils.js` |
+| closed | Two `calculateConfidence` (score vs distance) — one curve in `color/confidence.js` since V2 Phase 1 | `color/confidence.js` |
 | open | "Color family" means two things (HSL hue bands vs matcher parent colours) | `components/molecules/ColorFamily*.vue` |
 | closed | ML/feedback stack (3 dead attempts) removed on `V2` 2026-10-30; the correction modal stays, Play v2 comes with Judgements (plan Phase 3) | `docs/v2-core-audit-and-plan.md` §2 |
 | future | Pantone list has no recorded source/licence — needed before museum use | `assets/processed_colors.json` |
@@ -172,6 +173,9 @@ v2 sequence, in Hiren's order (2026-10-01). Each a sitting or two; research befo
 - Headlines: 60 % of painted surface lands in five greys; CSS anchors differ from the human meaning of the same name by ≥10 ΔE for 13 of 32 names (Chocolate 36.9, Brown 21.8); swapping anchor hexes changes 41 % of assignments, swapping the metric 24–32 %; 41 % of swatches are near-ties (<3 ΔE); "problematic" (= ΔE > 26.1) flags 0 % of real swatches; the parent list on disk drifted to 51 names (`Grey`+`Gray`, three `Brown` hexes); deleting one default parent colour deletes all 32 (`ParentColors.vue:158`). A corpus-derived 16-parent set, auto-named from the survey (almost black, dark brown, slate grey, faded blue, putty, clay brown …), is the workshop starter for Benjamin.
 - Proposed decisions (plan §6): delete the learning stacks; Strategy for Comparers (reverses the Sept design note — now ≥3 real implementations and a harness); Parent Colour Sets versioned with stable ids; Play v2 = Judgements; human-32 as version 1.
 - Branch `V2` opened from `image-colors-v2`. Hiren's rule for it: each commit functional on its own, one clear sentence. Nothing pushed.
+- **Phase 1 landed the same day, 7 commits, each green on tests + build:** (1) the audit/plan; (2) `color/` — spaces, Parent Colour Sets with stable ids (`css-32` v0, `human-32` v1), ΔE₀₀ + OKLab Comparers (Strategy), Assignment with margin, matching, evaluation harness, 26 tests; (3) the pipeline routed through `color/`, inert ML branch gone, one confidence curve; (4) the three learning stacks, six modals, seven function folders, `data/colors.js` and TensorFlow removed (−31 k lines; the correction modal stays, slimmed); (5) parent colours carry stable ids — editing a default no longer overwrites Red, deleting one no longer wipes all 32; (6) problematic = distance > `maxParentDistance` or margin < `minParentMargin`, both ΔE₀₀ (the old confidence slider flagged nothing); (7) `npm run eval`. Smoke-tested in the browser: editor, sliders, an analysis whose review list says *why* ("Forest Green is only 0.3 ΔE further", "ΔE 18.2 from Gray · Olive is only 1.0 ΔE further").
+- Pre-existing, not touched: console shows a hydration mismatch and a malformed SVG `d` attribute in an icon (not from V2).
+- Phase 2 (versioned Parent Colour Sets on VAMS) waits for two calls: delete-decision confirmed by the commits, default set (human-32 vs derived) still Hiren's.
 
 ### 2026-10-14 — re-assessment (update pass)
 No code moved since the story-deck push earlier today. Branch `image-colors-v2` is up to date with origin and the working tree is clean apart from two untracked files: `deno.lock`, which netlify-cli writes during dev and which is not in `.gitignore`, and `docs/v2-analysis-kickoff.md`, an uncommitted kickoff prompt from the earlier v2-analysis sitting that still names the superseded `v2-analysis-renewal` branch. Neither file has ever been tracked, so both are safe to leave, ignore, or commit as docs. Re-ran the suite and it is green: 7 files, 32 tests, exit 0. Did not re-run `nuxt build` this pass; the last recorded state is green. Nothing is staged and nothing is blocking, so the branch is safe to push as is (it already matches origin). Resume point is unchanged: B2 step 2, sharing presets/images on `useState`, then `useNotifications`.
