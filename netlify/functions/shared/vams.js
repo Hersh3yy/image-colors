@@ -1,139 +1,212 @@
-// VAMS gateway for Image Colors presets. Translates between the Strapi-shaped
-// preset the app speaks ({ data: [ { id, attributes:{ Name, processed_images } } ] })
-// and VAMS entries. Env-driven: used only when CMS_SOURCE=vams.
+// VAMS gateway for Image Colors. Translates between the shapes the app speaks
+// and VAMS entries, so the CMS can change again and only this file moves.
 //
-// In VAMS a preset is one `preset` entry plus one `processed-image` entry per
-// analysed image (normalized, to dodge Strapi's 413 on the embedded blob). The
-// preset's VAMS entry uuid is the id the app uses for load/update/delete.
-// Images are NOT uploaded here: they already live in Spaces and arrive as URLs.
+// Presets: one `preset` entry plus one `processed-image` entry per analysed
+// image (normalized, to dodge Strapi's 413 on the embedded blob). The app still
+// receives the Strapi-era shape { data: [ { id, attributes: { Name, processed_images } } ] }.
+// Parent Colour Sets: one `parent-colors` entry per version ({ version, colors, notes });
+// the entry uuid is the set id a processed image is stamped with (`parent_colors`).
+//
+// `createVamsGateway({ http })` takes any client with get/post/put/delete so the
+// gateway can be tested without a network; the default client is axios with the
+// env's base URL and API key. Env-driven: used only when CMS_SOURCE=vams.
 
 const axios = require("axios");
 
 const VAMS_BASE_URL = process.env.VAMS_BASE_URL || "https://app.use-vams.me";
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const client = () =>
+const defaultHttp = () =>
   axios.create({
     baseURL: `${VAMS_BASE_URL}/api`,
     headers: { "X-API-Key": process.env.VAMS_API_KEY, Accept: "application/json" },
     timeout: 30000,
   });
 
-// GET /entries/by-type/{type} -> { entries, entry_type }
-const getByType = async (type) => {
-  const { data } = await client().get(`/entries/by-type/${type}`);
-  return { entries: data?.data?.entries || [], entryType: data?.data?.entry_type || null };
-};
+const isVamsId = (id) => typeof id === "string" && UUID.test(id);
 
-const typeId = async (slug) => {
-  const { entryType } = await getByType(slug);
-  if (!entryType) throw new Error(`VAMS entry type not found: ${slug}`);
-  return entryType.id;
-};
+const createVamsGateway = ({ http } = {}) => {
+  const client = http || defaultHttp();
+  const typeIds = new Map(); // slug -> entry type uuid, per function invocation
 
-const imageToContent = (presetId, image) => ({
-  preset: [presetId],
-  source_image_url: image.sourceImage || "",
-  colors: image.colors || [],
-  analysis_settings: image.analysisSettings || {},
-});
+  // GET /entries/by-type/{type} -> { entries, entry_type }
+  const getByType = async (type) => {
+    const { data } = await client.get(`/entries/by-type/${type}`);
+    const entryType = data?.data?.entry_type || null;
+    if (entryType?.id) typeIds.set(type, entryType.id);
+    return { entries: data?.data?.entries || [], entryType };
+  };
 
-// --- Read: rebuild the Strapi preset shape the app expects ---
-const fetchPresetsFromVams = async () => {
-  const [{ entries: presets }, { entries: images }] = await Promise.all([
-    getByType("preset"),
-    getByType("processed-image"),
-  ]);
+  const typeId = async (slug) => {
+    if (typeIds.has(slug)) return typeIds.get(slug);
+    const { entryType } = await getByType(slug);
+    if (!entryType) throw new Error(`VAMS entry type not found: ${slug}`);
+    return entryType.id;
+  };
 
-  const imagesByPreset = new Map();
-  for (const img of images) {
-    const presetId = (img.content?.preset || [])[0];
-    if (!presetId) continue;
-    if (!imagesByPreset.has(presetId)) imagesByPreset.set(presetId, []);
-    imagesByPreset.get(presetId).push(img);
-  }
+  // --- Processed images ---
+  const imageToContent = (presetId, image) => {
+    const colors = image.colors || [];
+    const setId = image.metadata?.parentSet?.id;
+    const content = {
+      preset: [presetId],
+      source_image_url: image.sourceImage || "",
+      colors,
+      analysis_settings: image.analysisSettings || {},
+      parent_colors: isVamsId(setId) ? [setId] : [],
+    };
+    const avg = image.metadata?.averageConfidence;
+    if (typeof avg === "number") content.average_confidence = avg;
+    content.problematic_count = Array.isArray(image.metadata?.problematicMatches)
+      ? image.metadata.problematicMatches.length
+      : colors.filter((c) => c?.parent?.problematic).length;
+    return content;
+  };
 
-  const data = presets.map((preset) => {
-    const processed = (imagesByPreset.get(preset.id) || [])
-      .sort((a, b) => (a.order || 0) - (b.order || 0))
-      .map((img) => ({
-        name: img.title,
-        colors: img.content?.colors || [],
-        sourceImage: img.content?.source_image_url || null,
-        analysisSettings: img.content?.analysis_settings || {},
-      }));
-
+  const contentToImage = (img) => {
+    const colors = img.content?.colors || [];
+    const setId = (img.content?.parent_colors || [])[0] || null;
     return {
-      // The VAMS entry uuid: the app loads/updates/deletes a preset by this id.
-      id: preset.id,
-      attributes: {
-        Name: preset.title,
-        sourceImage: processed[0]?.sourceImage || null,
-        processed_images: processed,
+      name: img.title,
+      colors,
+      sourceImage: img.content?.source_image_url || null,
+      analysisSettings: img.content?.analysis_settings || {},
+      metadata: {
+        // Only v2 assignments carry `problematic`; legacy rows list nothing.
+        problematicMatches: colors.filter((c) => c?.parent?.problematic),
+        averageConfidence: typeof img.content?.average_confidence === "number" ? img.content.average_confidence : null,
+        parentSet: setId ? { id: setId } : null,
       },
     };
+  };
+
+  // --- Read: rebuild the preset shape the app expects ---
+  const fetchPresetsFromVams = async () => {
+    const [{ entries: presets }, { entries: images }] = await Promise.all([
+      getByType("preset"),
+      getByType("processed-image"),
+    ]);
+
+    const imagesByPreset = new Map();
+    for (const img of images) {
+      const presetId = (img.content?.preset || [])[0];
+      if (!presetId) continue;
+      if (!imagesByPreset.has(presetId)) imagesByPreset.set(presetId, []);
+      imagesByPreset.get(presetId).push(img);
+    }
+
+    const data = presets.map((preset) => {
+      const processed = (imagesByPreset.get(preset.id) || [])
+        .sort((a, b) => (a.order || 0) - (b.order || 0))
+        .map(contentToImage);
+
+      return {
+        // The VAMS entry uuid: the app loads/updates/deletes a preset by this id.
+        id: preset.id,
+        attributes: {
+          Name: preset.title,
+          sourceImage: processed[0]?.sourceImage || null,
+          processed_images: processed,
+        },
+      };
+    });
+
+    return { data };
+  };
+
+  const createImages = async (presetId, images) => {
+    const imgTypeId = await typeId("processed-image");
+    for (const image of images) {
+      await client.post("/entries", {
+        entry_type_id: imgTypeId,
+        title: image.name,
+        content: imageToContent(presetId, image),
+      });
+    }
+  };
+
+  // Delete every processed-image entry that points at a preset.
+  const deletePresetImages = async (presetId) => {
+    const { entries: images } = await getByType("processed-image");
+    const mine = images.filter((img) => (img.content?.preset || [])[0] === presetId);
+    await Promise.all(mine.map((img) => client.delete(`/entries/${img.id}`)));
+  };
+
+  // --- Write: create a preset + its images ---
+  const createPresetInVams = async (payload) => {
+    // payload = { Name, processed_images:[{name,colors,sourceImage,analysisSettings,metadata}], sourceImage }
+    const presetTypeId = await typeId("preset");
+    const { data: created } = await client.post("/entries", {
+      entry_type_id: presetTypeId,
+      title: payload.Name,
+      content: { description: "" },
+    });
+    const presetId = created?.data?.id;
+    await createImages(presetId, payload.processed_images || []);
+    return { data: { id: presetId, attributes: { Name: payload.Name } } };
+  };
+
+  // Replace a preset's images wholesale (simplest correct update).
+  const updatePresetInVams = async (presetId, payload) => {
+    await client.put(`/entries/${presetId}`, { title: payload.Name });
+    await deletePresetImages(presetId);
+    await createImages(presetId, payload.processed_images || []);
+    return { data: { id: presetId, attributes: { Name: payload.Name } } };
+  };
+
+  const deletePresetInVams = async (presetId) => {
+    await deletePresetImages(presetId);
+    await client.delete(`/entries/${presetId}`);
+    return { data: { id: presetId } };
+  };
+
+  // --- Parent Colour Sets: one entry per version ---
+  const entryToParentSet = (entry) => ({
+    id: entry.id,
+    name: entry.title,
+    version: Number(entry.content?.version ?? 0),
+    colors: Array.isArray(entry.content?.colors) ? entry.content.colors : [],
+    notes: entry.content?.notes || "",
+    createdAt: entry.created_at || null,
   });
 
-  return { data };
-};
+  const fetchParentSetsFromVams = async () => {
+    const { entries } = await getByType("parent-colors");
+    return entries
+      .map(entryToParentSet)
+      .sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+  };
 
-// Delete every processed-image entry that points at a preset.
-const deletePresetImages = async (presetId) => {
-  const { entries: images } = await getByType("processed-image");
-  const mine = images.filter((img) => (img.content?.preset || [])[0] === presetId);
-  await Promise.all(mine.map((img) => client().delete(`/entries/${img.id}`)));
-};
-
-// --- Write: create a preset + its images ---
-const createPresetInVams = async (payload) => {
-  // payload = { Name, processed_images:[{name,colors,sourceImage,analysisSettings}], sourceImage }
-  const [presetTypeId, imgTypeId] = await Promise.all([typeId("preset"), typeId("processed-image")]);
-
-  const { data: created } = await client().post("/entries", {
-    entry_type_id: presetTypeId,
-    title: payload.Name,
-    content: { description: "", strapi_id: "" },
-  });
-  const presetId = created?.data?.id;
-
-  const images = payload.processed_images || [];
-  for (const image of images) {
-    await client().post("/entries", {
-      entry_type_id: imgTypeId,
-      title: image.name,
-      content: imageToContent(presetId, image),
+  const createParentSetInVams = async ({ name, version, colors, notes = "" }) => {
+    if (!name || !Array.isArray(colors) || !colors.length) throw new Error("A parent set needs a name and colours");
+    const setTypeId = await typeId("parent-colors");
+    const { data: created } = await client.post("/entries", {
+      entry_type_id: setTypeId,
+      title: name,
+      content: {
+        version: Number(version ?? 1),
+        colors: colors.map(({ id, name: n, hex }) => ({ id, name: n, hex })),
+        notes,
+      },
     });
-  }
+    return entryToParentSet(created?.data || { id: null, title: name, content: { version, colors, notes } });
+  };
 
-  return { data: { id: presetId, attributes: { Name: payload.Name } } };
-};
-
-// Replace a preset's images wholesale (simplest correct update).
-const updatePresetInVams = async (presetId, payload) => {
-  const imgTypeId = await typeId("processed-image");
-
-  await client().put(`/entries/${presetId}`, { title: payload.Name });
-
-  await deletePresetImages(presetId);
-  for (const image of payload.processed_images || []) {
-    await client().post("/entries", {
-      entry_type_id: imgTypeId,
-      title: image.name,
-      content: imageToContent(presetId, image),
-    });
-  }
-
-  return { data: { id: presetId, attributes: { Name: payload.Name } } };
-};
-
-const deletePresetInVams = async (presetId) => {
-  await deletePresetImages(presetId);
-  await client().delete(`/entries/${presetId}`);
-  return { data: { id: presetId } };
+  return {
+    fetchPresetsFromVams,
+    createPresetInVams,
+    updatePresetInVams,
+    deletePresetInVams,
+    fetchParentSetsFromVams,
+    createParentSetInVams,
+    imageToContent,
+    contentToImage,
+  };
 };
 
 module.exports = {
-  fetchPresetsFromVams,
-  createPresetInVams,
-  updatePresetInVams,
-  deletePresetInVams,
+  createVamsGateway,
+  isVamsId,
+  // Default instance for the functions (env-configured axios client).
+  ...createVamsGateway(),
 };

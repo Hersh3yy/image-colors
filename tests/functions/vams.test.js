@@ -1,0 +1,97 @@
+import { describe, it, expect } from 'vitest'
+import { createRequire } from 'node:module'
+
+// The gateway is CommonJS (Netlify bundles it with esbuild); load it natively.
+const require = createRequire(import.meta.url)
+const { createVamsGateway, isVamsId } = require('../../netlify/functions/shared/vams.js')
+
+const PRESET_TYPE = '11111111-1111-4111-8111-111111111111'
+const IMAGE_TYPE = '22222222-2222-4222-8222-222222222222'
+const SET_TYPE = '33333333-3333-4333-8333-333333333333'
+const P1 = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+const S1 = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
+
+/** A fake VAMS: records calls, answers like the real API. */
+const fakeVams = ({ presets = [], images = [], sets = [] } = {}) => {
+  const calls = []
+  let created = 0
+  const byType = {
+    preset: { entries: presets, entry_type: { id: PRESET_TYPE, slug: 'preset' } },
+    'processed-image': { entries: images, entry_type: { id: IMAGE_TYPE, slug: 'processed-image' } },
+    'parent-colors': { entries: sets, entry_type: { id: SET_TYPE, slug: 'parent-colors' } },
+  }
+  const http = {
+    async get(url) {
+      calls.push(['get', url])
+      const type = url.replace('/entries/by-type/', '')
+      return { data: { data: byType[type] } }
+    },
+    async post(url, body) {
+      calls.push(['post', url, body])
+      const id = `cccccccc-cccc-4ccc-8ccc-${String(++created).padStart(12, '0')}`
+      return { data: { data: { id, title: body.title, content: body.content, created_at: '2026-10-30T10:00:00.000Z' } } }
+    },
+    async put(url, body) { calls.push(['put', url, body]); return { data: { data: {} } } },
+    async delete(url) { calls.push(['delete', url]); return { data: {} } },
+  }
+  return { http, calls }
+}
+
+describe('fetchPresetsFromVams', () => {
+  it('re-stitches images under their preset, sorted by order, with metadata rebuilt from the stored colours', async () => {
+    const images = [
+      { id: 'i2', title: 'second.jpg', order: 2, content: { preset: [P1], colors: [{ color: '#111111', parent: { id: 'black', name: 'Black', problematic: false } }], analysis_settings: { k: 13 }, average_confidence: 80 } },
+      { id: 'i1', title: 'first.jpg', order: 1, content: { preset: [P1], parent_colors: [S1], colors: [{ color: '#826644', parent: { id: 'gray', name: 'Gray', problematic: true } }], analysis_settings: {} } },
+      { id: 'orphan', title: 'orphan.jpg', order: 0, content: { preset: [], colors: [] } },
+    ]
+    const { http } = fakeVams({ presets: [{ id: P1, title: 'Room 1' }], images })
+    const gw = createVamsGateway({ http })
+    const { data } = await gw.fetchPresetsFromVams()
+    expect(data).toHaveLength(1)
+    expect(data[0]).toMatchObject({ id: P1, attributes: { Name: 'Room 1' } })
+    const processed = data[0].attributes.processed_images
+    expect(processed.map((i) => i.name)).toEqual(['first.jpg', 'second.jpg'])
+    expect(processed[0].metadata).toEqual({ problematicMatches: [{ color: '#826644', parent: { id: 'gray', name: 'Gray', problematic: true } }], averageConfidence: null, parentSet: { id: S1 } })
+    expect(processed[1].metadata).toEqual({ problematicMatches: [], averageConfidence: 80, parentSet: null })
+  })
+})
+
+describe('createPresetInVams', () => {
+  it('posts the preset, then one entry per image with the relation, the set stamp and the counts; type ids are fetched once per slug', async () => {
+    const { http, calls } = fakeVams()
+    const gw = createVamsGateway({ http })
+    const image = {
+      name: 'a.jpg', sourceImage: 'https://x/a.jpg', colors: [{ color: '#111111', parent: { id: 'black', problematic: true } }, { color: '#eeeeee', parent: { id: 'white', problematic: false } }],
+      analysisSettings: { k: 13 }, metadata: { parentSet: { id: S1, version: 1 }, averageConfidence: 77.5, problematicMatches: [{ color: '#111111' }] },
+    }
+    const result = await gw.createPresetInVams({ Name: 'New', processed_images: [image, { ...image, name: 'b.jpg', metadata: { parentSet: { id: 'local', version: 0 } } }] })
+    expect(result.data.attributes.Name).toBe('New')
+    const posts = calls.filter((c) => c[0] === 'post')
+    expect(posts).toHaveLength(3)
+    expect(posts[0][2]).toMatchObject({ entry_type_id: PRESET_TYPE, title: 'New' })
+    expect(posts[1][2]).toMatchObject({ entry_type_id: IMAGE_TYPE, title: 'a.jpg', content: { preset: [result.data.id], parent_colors: [S1], average_confidence: 77.5, problematic_count: 1, source_image_url: 'https://x/a.jpg' } })
+    expect(posts[2][2].content.parent_colors).toEqual([]) // 'local' is not a VAMS set
+    expect(posts[2][2].content.problematic_count).toBe(1) // counted from the colours when no list is given
+    expect(calls.filter((c) => c[0] === 'get')).toHaveLength(2) // preset + processed-image type lookups, once each
+  })
+})
+
+describe('parent sets', () => {
+  it('lists versions newest first and creates a version with only id/name/hex per colour', async () => {
+    const sets = [
+      { id: S1, title: 'Human colour names', created_at: '2026-10-30T09:00:00.000Z', content: { version: 1, colors: [{ id: 'red', name: 'Red', hex: '#E50000' }], notes: 'xkcd' } },
+      { id: 'older', title: 'CSS', created_at: '2025-03-01T00:00:00.000Z', content: { version: 0, colors: [] } },
+    ]
+    const { http, calls } = fakeVams({ sets })
+    const gw = createVamsGateway({ http })
+    const list = await gw.fetchParentSetsFromVams()
+    expect(list.map((s) => s.id)).toEqual([S1, 'older'])
+    expect(list[0]).toMatchObject({ name: 'Human colour names', version: 1, notes: 'xkcd' })
+    const created = await gw.createParentSetInVams({ name: 'Benjamin v2', version: 2, colors: [{ id: 'ochre', name: 'Ochre', hex: '#CC7722', lab: [1, 2, 3], exemplars: [] }], notes: 'workshop' })
+    const post = calls.find((c) => c[0] === 'post')
+    expect(post[2]).toEqual({ entry_type_id: SET_TYPE, title: 'Benjamin v2', content: { version: 2, colors: [{ id: 'ochre', name: 'Ochre', hex: '#CC7722' }], notes: 'workshop' } })
+    expect(created).toMatchObject({ name: 'Benjamin v2', version: 2, colors: [{ id: 'ochre' }] })
+    expect(isVamsId(created.id)).toBe(true)
+    await expect(gw.createParentSetInVams({ name: 'x', colors: [] })).rejects.toThrow(/needs a name and colours/)
+  })
+})

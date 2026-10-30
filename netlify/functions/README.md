@@ -8,6 +8,7 @@ netlify/functions/
 │   ├── storage-config.js   # bucket / endpoint / public URL for DigitalOcean Spaces (reads env)
 │   └── vams.js             # gateway: VAMS entries ⇄ the preset shape the app speaks
 ├── presets/presets.js      # GET / POST / PUT / DELETE presets (VAMS when CMS_SOURCE=vams, Strapi otherwise)
+├── parent-sets/            # GET every Parent Colour Set version / POST a new version (VAMS only)
 └── upload/                 # POST an image to Spaces (multipart via busboy)
 ```
 
@@ -25,6 +26,18 @@ DELETE /api/presets?access=ACCESS_TOKEN&presetId=PRESET_ID
 ```
 
 `/api/*` is redirected to `/.netlify/functions/*` (netlify.toml).
+
+## Parent Colour Sets (VAMS only)
+
+```
+GET  /api/parent-sets?access=ACCESS_TOKEN   -> { data: [{ id, name, version, colors, notes, createdAt }] }
+POST /api/parent-sets?access=ACCESS_TOKEN   -> { data: { id, ... } }   body: { name, version, colors:[{ id, name, hex }], notes }
+```
+
+One VAMS `parent-colors` entry per version; the entry uuid is the set id a processed image is
+stamped with (`parent_colors`). Without `CMS_SOURCE=vams` GET returns an empty list and the app
+uses its built-in sets. The gateway (`shared/vams.js`) is a factory, `createVamsGateway({ http })`,
+so `tests/functions/vams.test.js` runs it against a fake VAMS.
 
 ## Environment variables
 
