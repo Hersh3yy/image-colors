@@ -49,7 +49,7 @@ Full detail in `docs/image-colors-atlas.html` and `docs/audit-*.md`.
 |---|---|---|
 | open | Two `colorUtils` define `calculateConfidence` with opposite meanings (score vs distance) | `services/colorUtils.js` · `composables/useColorUtils.js` |
 | open | "Color family" means two things (HSL hue bands vs matcher parent colours) | `components/molecules/ColorFamily*.vue` |
-| deferred | ML/feedback stack is non-functional (3 dead attempts) — keep-or-prune decision pending | `services/learning/**` · `docs/audit-ml-feedback.md` |
+| closed | ML/feedback stack (3 dead attempts) removed on `V2` 2026-10-30; the correction modal stays, Play v2 comes with Judgements (plan Phase 3) | `docs/v2-core-audit-and-plan.md` §2 |
 | future | Pantone list has no recorded source/licence — needed before museum use | `assets/processed_colors.json` |
 | housekeeping | Two untracked files sit in the tree: `deno.lock` (written by netlify-cli dev, not in `.gitignore`) and `docs/v2-analysis-kickoff.md` (uncommitted, names the superseded `v2-analysis-renewal` branch). Neither was ever tracked; leave, ignore, or commit the doc | repo root · `docs/` |
 
@@ -141,7 +141,7 @@ v2 sequence, in Hiren's order (2026-10-01). Each a sitting or two; research befo
 - [ ] V1d: dedupe colour display — `ColorFamilyCompact` (155) vs `ColorFamilyBreakdown` (183) both take `colors: Array`; `ColorPercentages` / `ColorPercentageTooltip` / `ColorListItem` / `ColorCard` / `MobileColorGrid` overlap on one colour object; keep `atoms/ColorSwatch` as the atom they all compose <!-- cu:123kjkdm9ku -->
 - [ ] V1e: split `organisms/ImageControls` (675) into upload / settings-sliders / parent-colours pieces (needs `atoms/BaseSlider`, `atoms/BaseCard`) <!-- cu:123kjkdm9kv -->
 - [ ] V1f/B2 (step 1 done 2026-10-01): `parentColors` + `analysisSettings` are shared `useState` — the duplicate-instance bug is gone; `#app` aliased to `tests/mocks/nuxt-app.js` for Vitest. Step 2: same for presets/images, then `useNotifications` replaces the `headerRef.showNotification` bus; then the prop/emit plumbing can go. B2 comes **before** V1b — the layout can only own header/toolbar once state is shared <!-- cu:123kjkdm9kw -->
-  - ML stack untouched by design until V4: `feedback/`, `admin/`, `TrainModal`, `KnowledgeBaseModal`, `FeedbackManager`, `PlayModal` (1033). `DebugPanel` + `KnowledgeBaseManager` have **0 references** (dead) — delete only after V4 confirms
+  - ML stack removed on `V2` (2026-10-30): `services/learning/**`, `PlayModal`, `TrainModal`, `KnowledgeBaseModal`, `DebugPanel`, `KnowledgeBaseManager`, seven function folders, TensorFlow. `FeedbackModal` (slimmed) + `FeedbackManager` stay: they are the working correction path
 - [ ] B1: one `color/` module — merge the two colorUtils; one `calculateConfidence` = score, rename the distance one <!-- id:b1 cu:123kjkdhp5u -->
 - [ ] B2: a store (Pinia/useState) + one `useNotifications()`; kill the `headerRef.showNotification` bus and duplicate composable instances <!-- id:b2 cu:123kjkdhp5v -->
 - [ ] Rename the HSL "color family" grouping → Hue Group <!-- id:b3 cu:123kjkdhp5w -->

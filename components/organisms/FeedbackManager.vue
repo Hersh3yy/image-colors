@@ -5,8 +5,8 @@
   - Feedback submission modal
   - Handling feedback submissions
 
-  Play mode is rendered by app.vue as <FeedbackPlayModal>; it used to be
-  duplicated here under an unregistered <PlayModal> tag that never rendered.
+  The old play mode and its training stack were removed on V2 (2026-10-30);
+  Play v2 arrives with Judgements (docs/v2-core-audit-and-plan.md, Phase 3).
 -->
 
 <template>

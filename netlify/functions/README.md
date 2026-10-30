@@ -1,157 +1,41 @@
-# Netlify Functions Documentation
+# Netlify Functions
 
-This directory contains serverless functions for the image-colors application.
-
-## Functions Structure
+Serverless functions for Image Colors. Everything the browser needs beyond static files.
 
 ```
 netlify/functions/
-├── shared/                      # Shared utilities used across functions
-│   └── debug-utils.js           # Logging and debugging utilities
-├── learning/                    # ML/TensorFlow related functions
-│   ├── debug-utils/             # ML-specific debugging utilities
-│   │   └── tf-debug.js          # TensorFlow debugging utilities
-│   ├── getModel.js              # Retrieves trained ML model
-│   ├── saveModel.js             # Saves trained ML model
-│   └── stats.js                 # Provides ML training statistics
-├── presets/                     # Color preset management
-│   └── presets.js               # CRUD operations for color presets
-├── colors/                      # Color processing functions
-├── feedback/                    # User feedback collection
-├── match/                       # Color matching logic
-└── upload/                      # Image upload processing
+├── shared/
+│   ├── storage-config.js   # bucket / endpoint / public URL for DigitalOcean Spaces (reads env)
+│   └── vams.js             # gateway: VAMS entries ⇄ the preset shape the app speaks
+├── presets/presets.js      # GET / POST / PUT / DELETE presets (VAMS when CMS_SOURCE=vams, Strapi otherwise)
+└── upload/                 # POST an image to Spaces (multipart via busboy)
 ```
 
-## Debugging and Monitoring
+The learning / feedback / play / match functions of the first learning attempt were
+removed on `V2` (2026-10-30); see `docs/v2-core-audit-and-plan.md`. Judgements and
+Play v2 arrive with Phase 3 of that plan and will talk to VAMS, not to Spaces JSON.
 
-All functions have been instrumented with enhanced logging. To enable different logging levels, set the `DEBUG_LEVEL` environment variable to one of:
+## Presets
 
-- `error` - Only errors
-- `warn` - Errors and warnings
-- `info` - General information (default)
-- `debug` - Detailed information for debugging
-- `verbose` - All available information including raw data
-
-For local testing, set in your terminal:
-
-```bash
-DEBUG_LEVEL=debug netlify dev
 ```
-
-Or set it in the Netlify UI under Environment variables.
-
-## TensorFlow/ML Functions
-
-### getModel.js
-
-**Purpose**: Retrieves the stored TensorFlow.js model and training examples
-
-**Usage**:
-```
-GET /api/learning/getModel
-```
-
-**Returns**:
-- `modelData`: The serialized TensorFlow.js model
-- `trainingExamples`: Array of examples used for training
-- `lastTrainedDate`: When the model was last trained
-
-### saveModel.js
-
-**Purpose**: Saves a trained TensorFlow.js model and its training examples
-
-**Usage**:
-```
-POST /api/learning/saveModel
-Body: {
-  "modelData": {...},           // Serialized TensorFlow.js model
-  "trainingExamples": [...],    // Array of training examples 
-  "lastTrainedDate": "..."      // ISO date string
-}
-```
-
-**Returns**:
-- Success message or error
-
-### stats.js
-
-**Purpose**: Provides statistics about the ML model's training state
-
-**Usage**:
-```
-GET /api/learning/stats
-```
-
-**Returns**:
-- `isModelTrained`: Whether a model exists
-- `trainingExamplesCount`: Number of examples used for training
-- `lastTrainedDate`: When the model was last trained
-
-## Color Preset Functions
-
-### presets.js
-
-**Purpose**: CRUD operations for color presets stored in Strapi
-
-**Usage**:
-```
-GET /api/presets?access=ACCESS_TOKEN
-POST /api/presets?access=ACCESS_TOKEN
-PUT /api/presets/:presetId?access=ACCESS_TOKEN
+GET    /api/presets?access=ACCESS_TOKEN
+POST   /api/presets?access=ACCESS_TOKEN
+PUT    /api/presets/:presetId?access=ACCESS_TOKEN
 DELETE /api/presets?access=ACCESS_TOKEN&presetId=PRESET_ID
 ```
 
-Each operation:
-- GET: Retrieves all color presets
-- POST: Creates a new color preset
-- PUT: Updates an existing preset by ID
-- DELETE: Removes a preset by ID
+`/api/*` is redirected to `/.netlify/functions/*` (netlify.toml).
 
-## Local Development
+## Environment variables
 
-To run and test functions locally:
+See `.env.example` at the repo root: Spaces credentials (`MY_AWS_*`, optional `SPACES_*`),
+the function access token (`PRESET_ACCESS_TOKEN` + `NUXT_PUBLIC_PRESET_ACCESS_TOKEN`),
+and the CMS source (`CMS_SOURCE=vams`, `VAMS_API_KEY`, `VAMS_BASE_URL`).
 
-1. Install Netlify CLI: `npm install -g netlify-cli`
-2. Run local dev server: `netlify dev`
-3. Functions will be available at `http://localhost:8888/.netlify/functions/[function-name]`
+Object visibility on Spaces: uploaded **images are `public-read`** (the app displays them by URL).
 
-For direct function testing:
+## Local development
 
 ```bash
-# Test a function directly
-netlify functions:invoke learning/getModel
-
-# Test with parameters
-netlify functions:invoke presets --querystring "access=banana"
+npx netlify-cli dev --port 8899 --target-port 3001 --command "npx nuxt dev --port 3001"
 ```
-
-## Environment Variables
-
-These functions require the following environment variables (see `.env.example` at the repo root):
-
-```
-# Storage - read by shared/storage-config.js (every function imports it)
-MY_AWS_ACCESS_KEY_ID=...
-MY_AWS_SECRET_ACCESS_KEY=...
-# optional overrides, defaults: bengijzel / https://ams3.digitaloceanspaces.com / us-east-1
-SPACES_BUCKET=...
-SPACES_ENDPOINT=...
-SPACES_PUBLIC_URL=...
-
-# API Access - the presets/upload functions accept ONLY this token (no fallback)
-PRESET_ACCESS_TOKEN=...
-NUXT_PUBLIC_PRESET_ACCESS_TOKEN=...   # same value, exposed to the browser so the app can call them
-PRESET_CREATION_TOKEN=...             # Strapi API token, server-side only
-
-# Debug level
-DEBUG_LEVEL=info
-```
-
-`URL` / `DEPLOY_PRIME_URL` are provided by Netlify and used to call sibling functions
-(no more hardcoded production URL).
-
-Object visibility on Spaces: uploaded **images are `public-read`** (the app displays them by URL);
-**feedback, knowledge-base and model JSON are private** and are only read through the SDK with
-credentials.
-
-Set these in the Netlify UI under Environment variables, or in a `.env` file for local development.

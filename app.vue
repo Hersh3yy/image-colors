@@ -24,11 +24,7 @@
     />
 
     <!-- Main Toolbar -->
-    <OrganismsMainToolbar 
-      @viewKnowledgeBase="knowledgeBase.viewKnowledgeBase()"
-      @showPlayModal="showPlayModal = true"
-      @showTrainModal="showTrainModal = true"
-    />
+    <OrganismsMainToolbar />
 
     <!-- Main Content -->
     <main class="container mx-auto px-4 py-8">
@@ -100,27 +96,6 @@
       @save-match-preference="colorFeedback.handleSaveMatchPreference"
     />
 
-    <!-- Modals -->
-    <OrganismsKnowledgeBaseModal
-      :isVisible="knowledgeBase.showKnowledgeBase.value"
-      :knowledge-base="knowledgeBase.knowledgeBase.value"
-      :loading="knowledgeBase.knowledgeBaseLoading.value"
-      :error="knowledgeBase.knowledgeBaseError.value"
-      :parent-colors="parentColors"
-      @close="knowledgeBase.closeKnowledgeBase()"
-    />
-
-    <FeedbackPlayModal
-      :isVisible="showPlayModal"
-      :parent-colors="parentColors"
-      @close="showPlayModal = false"
-      @feedback-submitted="handleFeedbackSubmitted"
-    />
-
-    <OrganismsTrainModal
-      :isVisible="showTrainModal"
-      @close="showTrainModal = false"
-    />
   </div>
 </template>
 
@@ -131,7 +106,6 @@ import { usePresets } from '@/composables/usePresets';
 import { useAnalysisSettings } from '@/composables/useAnalysisSettings';
 import { useParentColors } from '@/composables/useParentColors';
 import { useColorFeedback } from '@/composables/useColorFeedback';
-import { useKnowledgeBase } from '@/composables/useKnowledgeBase';
 
 /**
  * Add Highcharts script for data visualization
@@ -186,9 +160,6 @@ const { parentColors, updateParentColors } = useParentColors();
 // Color Feedback System
 const colorFeedback = useColorFeedback();
 
-// Knowledge Base
-const knowledgeBase = useKnowledgeBase();
-
 /**
  * ===================================
  * REFS AND STATE
@@ -196,8 +167,6 @@ const knowledgeBase = useKnowledgeBase();
  */
 const headerRef = ref(null);
 const feedbackManagerRef = ref(null);
-const showPlayModal = ref(false);
-const showTrainModal = ref(false);
 
 /**
  * ===================================

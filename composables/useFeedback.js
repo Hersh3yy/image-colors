@@ -1,13 +1,7 @@
 /**
  * useFeedback.js - Feedback System Composable
  * 
- * This composable provides functionality for collecting user feedback on color matching:
- * - Manages feedback and play modals state
- * - Coordinates feedback submission
- * 
- * It serves as the main interface between the UI components and the feedback system,
- * enabling users to provide corrections that help train and improve the color matching
- * enhancement system.
+ * State of the feedback (correction) modal and the in-session feedback history.
  */
 
 import { ref, computed } from 'vue';
@@ -18,45 +12,9 @@ export function useFeedback() {
    * STATE MANAGEMENT
    * ===================================
    */
-  // Modal visibility state
   const isFeedbackModalVisible = ref(false);
-  const isPlayModalVisible = ref(false);
-  
-  // Data for feedback
   const selectedMatch = ref(null);
-  const pantoneColors = ref([]);
   const feedbackHistory = ref([]);
-  
-  /**
-   * ===================================
-   * DATA FETCHING
-   * ===================================
-   */
-  
-  /**
-   * Fetch Pantone colors from assets
-   * Loads the complete Pantone color library for color matching
-   * Caches results to avoid repeated fetching
-   */
-  const fetchPantoneColors = async () => {
-    try {
-      // Check if we already have the colors
-      if (pantoneColors.value.length > 0) return;
-      
-      // Import the colors directly instead of using fetch
-      import('@/assets/processed_colors.json')
-        .then(module => {
-          pantoneColors.value = module.default;
-          console.log(`Loaded ${pantoneColors.value.length} Pantone colors`);
-        })
-        .catch(error => {
-          console.error('Error importing Pantone colors:', error);
-          pantoneColors.value = []; // Set empty array on error
-        });
-    } catch (error) {
-      console.error('Error fetching pantone colors:', error);
-    }
-  };
   
   /**
    * ===================================
@@ -70,11 +28,6 @@ export function useFeedback() {
    */
   const showFeedbackModal = (match) => {
     selectedMatch.value = match;
-    
-    // Fetch pantone colors if not already loaded
-    fetchPantoneColors();
-    
-    // Show modal
     isFeedbackModalVisible.value = true;
   };
   
@@ -83,24 +36,6 @@ export function useFeedback() {
    */
   const closeFeedbackModal = () => {
     isFeedbackModalVisible.value = false;
-  };
-  
-  /**
-   * Show play modal for training mode
-   */
-  const showPlayModal = () => {
-    // Fetch pantone colors if not already loaded
-    fetchPantoneColors();
-    
-    // Show modal
-    isPlayModalVisible.value = true;
-  };
-  
-  /**
-   * Close play modal
-   */
-  const closePlayModal = () => {
-    isPlayModalVisible.value = false;
   };
   
   /**
@@ -153,9 +88,7 @@ export function useFeedback() {
   return {
     // State
     isFeedbackModalVisible,
-    isPlayModalVisible,
     selectedMatch,
-    pantoneColors,
     feedbackHistory,
     
     // Getters
@@ -163,11 +96,8 @@ export function useFeedback() {
     latestFeedback,
     
     // Methods
-    fetchPantoneColors,
     showFeedbackModal,
     closeFeedbackModal,
-    showPlayModal,
-    closePlayModal,
     handleFeedbackSubmitted
   };
 } 

@@ -106,7 +106,6 @@ components/
 
 #### Phase 4: App.vue Simplified ✅
 - ✅ Extracted `useColorFeedback` composable for feedback logic
-- ✅ Extracted `useKnowledgeBase` composable for knowledge base management
 - ✅ Reduced app.vue from 670 lines to ~280 lines (58% reduction)
 - ✅ Cleaner, more readable component composition
 
@@ -120,9 +119,7 @@ barrels — Nuxt auto-imports components by directory-prefixed name (`<AtomsBase
 
 ```
 components/
-├── AlternativeMatches.vue   (used by feedback/FeedbackModal.vue)
-├── admin/                   KnowledgeBaseManager.vue — learning UI, kept pending review
-├── feedback/                DebugPanel.vue (kept pending review), FeedbackModal.vue, PlayModal.vue
+├── feedback/                FeedbackModal.vue (the correction modal; the learning UI was removed on V2)
 ├── atoms/                   BaseButton, BaseIcon, ColorSwatch, ViewModeToggle
 ├── molecules/               ActionButtonGroup, AnalysisSettingsCard, AnalysisStatsCard, AppStatus,
 │                            ColorCard, ColorDetailsTable, ColorEditModal, ColorFamilyBreakdown,
@@ -131,13 +128,11 @@ components/
 │                            ParentColors, ProblematicMatches, ToastNotification
 ├── organisms/               ActivePreset, AppHeader, ColorAnalysisResults, FeedbackManager,
 │                            ImageAnalysisResult, ImageControls, ImageDisplaySection,
-│                            KnowledgeBaseModal, MainToolbar, OverallAnalaysis, ScreenshotModal,
-│                            TrainModal
+│                            MainToolbar, OverallAnalysis, ScreenshotModal
 └── templates/               📋 not yet created
 ```
 
-Known deviations from the rules below: `ImageControls.vue` (698 lines), `KnowledgeBaseModal.vue` (399),
-`TrainModal.vue` (357), `feedback/PlayModal.vue` (1 033) and `feedback/FeedbackModal.vue` (774) exceed the
+Known deviations from the rules below: `ImageControls.vue` (670 lines) exceeds the
 300-line guideline; `feedback/` and `admin/` sit outside the atoms/molecules/organisms taxonomy.
 
 ## Implementation Guidelines

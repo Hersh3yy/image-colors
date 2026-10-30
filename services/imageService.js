@@ -1,5 +1,3 @@
-import axios from "axios";
-
 const MAX_SIZE_MB = 3;
 
 const resizeImage = async (file) => {
@@ -64,25 +62,4 @@ export const uploadImage = async (image, presetName, accessToken) => {
     console.error("Error in uploadImage:", { error: error.message });
     throw error;
   }
-};
-
-export const reanalyzeImages = async (processedImages) => {
-  const reanalyzedImages = [];
-
-  for (const image of processedImages) {
-    try {
-      const { data: blob } = await axios.get(image.sourceImage, { responseType: "blob" });
-      const file = new File([blob], image.name, { type: blob.type });
-
-      const formData = new FormData();
-      formData.append("image", file);
-      const imageColors = await analyzeImage(formData);
-
-      reanalyzedImages.push({ ...image, colors: { image_colors: imageColors } });
-    } catch (error) {
-      console.error(`Error reanalyzing image ${image.name}:`, error);
-    }
-  }
-
-  return reanalyzedImages;
 };
