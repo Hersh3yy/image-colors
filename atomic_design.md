@@ -128,7 +128,7 @@ components/
 │                            ParentColors, ProblematicMatches, ToastNotification
 ├── organisms/               ActivePreset, AppHeader, ColorAnalysisResults, FeedbackManager,
 │                            ImageAnalysisResult, ImageControls, ImageDisplaySection,
-│                            MainToolbar, OverallAnalysis, ScreenshotModal
+│                            OverallAnalysis, ParentSetBar, PlayMode, EvaluationPanel, ScreenshotModal
 └── templates/               📋 not yet created
 ```
 

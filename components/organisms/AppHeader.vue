@@ -16,8 +16,24 @@
     <!-- Header -->
     <header class="bg-white shadow-sm sticky top-0 z-40">
       <div class="container mx-auto px-4 py-4">
-        <div class="flex items-center gap-2">
+        <div class="flex items-center justify-between gap-4">
           <h1 class="text-2xl font-bold text-gray-900">Color Analyzer</h1>
+          <div class="flex items-center gap-2">
+            <button
+              @click="$emit('play')"
+              class="px-3 py-1.5 bg-blue-600 text-white text-sm rounded hover:bg-blue-700"
+              title="Sort colours into parent colours — every answer is kept as a judgement"
+            >
+              Sort colours
+            </button>
+            <button
+              @click="$emit('evaluate')"
+              class="px-3 py-1.5 bg-gray-100 text-gray-800 text-sm rounded border border-gray-300 hover:bg-gray-200"
+              title="Do the comparers agree with people? Reads every judgement made against the active parent colours"
+            >
+              Evaluation
+            </button>
+          </div>
         </div>
       </div>
     </header>
@@ -26,6 +42,8 @@
 
 <script setup>
 import { ref } from 'vue';
+
+defineEmits(['play', 'evaluate']);
 
 const notification = ref({ message: "", type: "success" });
 

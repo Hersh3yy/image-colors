@@ -15,16 +15,13 @@
 <template>
   <div class="min-h-screen bg-gray-100">
     <!-- Header -->
-    <OrganismsAppHeader ref="headerRef" />
+    <OrganismsAppHeader ref="headerRef" @play="showPlay = true" @evaluate="showEvaluation = true" />
     
     <!-- Status Bar -->
     <MoleculesAppStatus 
       :analysis-status="analysisStatus" 
       :preset-status="presetStatus" 
     />
-
-    <!-- Main Toolbar -->
-    <OrganismsMainToolbar @play="showPlay = true" @evaluate="showEvaluation = true" />
 
     <!-- Main Content -->
     <main class="container mx-auto px-4 py-8">
