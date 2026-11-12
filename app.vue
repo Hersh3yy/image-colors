@@ -83,7 +83,6 @@
       @rematch="handleRematch"
       @loadPreset="handleLoadPreset"
       @saveAsPreset="handleSaveAsPreset" 
-      @updateSettings="handleSettingsUpdate" 
     />
       
     <!-- Feedback System -->
@@ -326,32 +325,6 @@ const handleDeleteImage = (index) => {
     activePresetImages.value = activePresetImages.value.filter((_, i) => i !== index);
   } else {
     processedImages.value = processedImages.value.filter((_, i) => i !== index);
-  }
-};
-
-/**
- * ===================================
- * SETTINGS MANAGEMENT
- * ===================================
- */
-
-const handleSettingsUpdate = (newSettings) => {
-  console.log("Settings updated:", newSettings);
-  
-  const success = analysisSettings && typeof analysisSettings.updateSettings === 'function'
-    ? analysisSettings.updateSettings(newSettings)
-    : false;
-    
-  if (success) {
-    showNotification(
-      "Settings updated - changes will apply to next analysis", 
-      "success"
-    );
-  } else if (isProcessing.value) {
-    showNotification(
-      "Settings will apply after current analysis completes", 
-      "info"
-    );
   }
 };
 

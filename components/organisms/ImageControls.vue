@@ -544,7 +544,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch } from "vue";
+import { ref, computed } from "vue";
 import { useRoute } from "#app";
 // Components auto-imported by Nuxt
 import { useAnalysisSettings } from '@/composables/useAnalysisSettings';
@@ -592,8 +592,7 @@ const emit = defineEmits([
   "update:colors",
   "rematch",
   "loadPreset",
-  "saveAsPreset",
-  "updateSettings"
+  "saveAsPreset"
 ]);
 
 // Tab configuration
@@ -666,10 +665,12 @@ const handleSaveAsPreset = async () => {
   }
 };
 
+// Settings are one shared state (useAnalysisSettings): changing them here is
+// all it takes. There is nothing to tell the parent, and telling it anyway
+// used to feed the change back in until Vue stopped the loop.
 const handleResetSettings = () => {
   resetSettings();
-  // Notify parent component of settings change
-  emit("updateSettings", settings.value);
+  showToast('Settings reset to defaults', 'info');
 };
 
 const handleUpdateSettings = () => {
@@ -677,11 +678,7 @@ const handleUpdateSettings = () => {
   const success = updateSettings();
   
   if (success) {
-    // Show feedback notification
-    showToast('Settings applied successfully', 'success');
-    
-    // Emit the updated settings to parent
-    emit("updateSettings", {...settings.value});
+    showToast('Settings applied — they are used from the next analysis or re-match', 'success');
   }
 };
 
@@ -700,13 +697,6 @@ const showToast = (message, type = 'info') => {
     toast.value.visible = false;
   }, 3000);
 };
-
-// Watch for settings changes - but don't auto-analyze
-// This prevents conflict with manual reanalysis
-watch(settings, (newSettings) => {
-  // Only emit the update to parent
-  emit("updateSettings", {...newSettings});
-}, { deep: true });
 
 const handleResetParentColors = () => {
   // Shared state: resetting here is visible to app.vue as well (no emit — an

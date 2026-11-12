@@ -97,10 +97,11 @@ export const useAnalysisSettings = () => {
           })
         : validateSettingsRanges(settings.value);
 
-      // Update the reactive settings reference
-      settings.value = { ...updatedSettings };
-
-      console.log('Settings updated:', settings.value);
+      // Replace the shared object only when something actually changed, so a
+      // caller that reacts to settings can never set off a loop by re-applying them.
+      if (JSON.stringify(updatedSettings) !== JSON.stringify(settings.value)) {
+        settings.value = { ...updatedSettings };
+      }
       return true;
     } catch (error) {
       console.error('Failed to update settings:', error);
