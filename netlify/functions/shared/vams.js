@@ -115,15 +115,31 @@ const createVamsGateway = ({ http } = {}) => {
     return { data };
   };
 
+  // Best effort: remove entries a failed save left behind.
+  const removeEntries = (ids) => Promise.all(ids.map((id) => client.delete(`/entries/${id}`).catch(() => null)));
+
+  // All or nothing: if one image is rejected (validation, throttle, network),
+  // the ones created so far are removed again and the error is passed on, so a
+  // failed save never leaves a preset with half a new set of images.
   const createImages = async (presetId, images) => {
     const imgTypeId = await typeId("processed-image");
-    for (const image of images) {
-      await client.post("/entries", {
-        entry_type_id: imgTypeId,
-        title: image.name,
-        content: imageToContent(presetId, image),
-      });
+    const createdIds = [];
+    try {
+      for (const image of images) {
+        const { data } = await client.post("/entries", {
+          entry_type_id: imgTypeId,
+          title: image.name,
+          content: imageToContent(presetId, image),
+        });
+        if (data?.data?.id) createdIds.push(data.data.id);
+      }
+    } catch (error) {
+      await removeEntries(createdIds);
+      const detail = error.response?.data?.errors ? ` (${JSON.stringify(error.response.data.errors)})` : "";
+      error.message = `Could not save "${images[createdIds.length]?.name || "an image"}": ${error.response?.data?.message || error.message}${detail}`;
+      throw error;
     }
+    return createdIds;
   };
 
   // Delete every processed-image entry that points at a preset.
@@ -143,7 +159,12 @@ const createVamsGateway = ({ http } = {}) => {
       content: { description: "" },
     });
     const presetId = created?.data?.id;
-    await createImages(presetId, payload.processed_images || []);
+    try {
+      await createImages(presetId, payload.processed_images || []);
+    } catch (error) {
+      await removeEntries([presetId]); // no half-made preset either
+      throw error;
+    }
     return { data: { id: presetId, attributes: { Name: payload.Name } } };
   };
 

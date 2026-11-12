@@ -166,3 +166,27 @@ describe('judgements', () => {
     expect(list[1]).toMatchObject({ parentSet: { id: S1 }, source: 'review', comparer: null, context: {} })
   })
 })
+
+describe('all-or-nothing saves', () => {
+  const rejectSecond = (body) => body.title === 'bad.jpg'
+
+  it('a rejected image rolls back the images already created and the new preset', async () => {
+    const { http, calls } = fakeVams({ failPostWhen: rejectSecond })
+    const gw = createVamsGateway({ http })
+    await expect(gw.createPresetInVams({ Name: 'New', processed_images: [{ name: 'ok.jpg', colors: [] }, { name: 'bad.jpg', colors: [] }, { name: 'never.jpg', colors: [] }] }))
+      .rejects.toThrow(/Could not save "bad.jpg": Too Many Attempts/)
+    const deletes = calls.filter((c) => c[0] === 'delete').map((c) => c[1])
+    expect(deletes).toHaveLength(2) // the one image that was created, then the preset
+    expect(calls.filter((c) => c[0] === 'post')).toHaveLength(3) // preset, ok.jpg, bad.jpg — never.jpg is not attempted
+  })
+
+  it('a rejected image during an update leaves the old images in place and removes the new copies', async () => {
+    const images = [{ id: 'old-1', title: 'old.jpg', order: 1, content: { preset: [P1], colors: [] } }]
+    const { http, calls } = fakeVams({ presets: [{ id: P1, title: 'Room' }], images, failPostWhen: rejectSecond })
+    const gw = createVamsGateway({ http })
+    await expect(gw.updatePresetInVams(P1, { Name: 'Room', processed_images: [{ name: 'ok.jpg', colors: [] }, { name: 'bad.jpg', colors: [] }] })).rejects.toThrow(/bad.jpg/)
+    const deletes = calls.filter((c) => c[0] === 'delete').map((c) => c[1])
+    expect(deletes).toHaveLength(1)
+    expect(deletes[0]).not.toBe('/entries/old-1') // only the new copy of ok.jpg went
+  })
+})
