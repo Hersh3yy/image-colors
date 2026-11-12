@@ -24,6 +24,13 @@ describe('useParentSets', () => {
     expect(sets.status.value).toMatchObject({ loaded: true, error: null })
   })
 
+  it('does not offer a built-in twice once it has been saved under the same name and version', async () => {
+    const human = BUILTIN_PARENT_SETS[0]
+    const sets = useParentSets({ fetcher: vi.fn(async () => ok([{ id: 'u-human', name: human.name, version: human.version, colors: human.colors }])) })
+    await sets.loadParentSets()
+    expect(sets.parentSets.value.map((s) => s.id)).toEqual(['u-human', 'css-32'])
+  })
+
   it('keeps the built-ins when the function is unavailable', async () => {
     const sets = useParentSets({ fetcher: vi.fn(async () => fail(403, 'Unauthorized')) })
     await sets.loadParentSets()

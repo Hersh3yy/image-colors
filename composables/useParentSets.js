@@ -35,8 +35,15 @@ export function useParentSets({ fetcher } = {}) {
 
   const getAccessToken = () => route.query.access || runtimeConfig.public?.presetAccessToken || '';
 
-  /** Saved versions first (newest first), then the built-ins. */
-  const parentSets = computed(() => [...savedSets.value, ...BUILTIN_PARENT_SETS]);
+  /**
+   * Saved versions first (newest first), then the built-ins — minus a built-in
+   * that has been saved under the same name and version (the migration saves
+   * human-32 that way), so the same set is not offered twice.
+   */
+  const parentSets = computed(() => [
+    ...savedSets.value,
+    ...BUILTIN_PARENT_SETS.filter((b) => !savedSets.value.some((s) => s.name === b.name && Number(s.version) === Number(b.version))),
+  ]);
 
   /** The next version number for a saved set. */
   const nextVersion = computed(() => savedSets.value.reduce((max, s) => Math.max(max, Number(s.version) || 0), 0) + 1);
