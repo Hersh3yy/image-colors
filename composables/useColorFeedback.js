@@ -151,6 +151,8 @@ export function useColorFeedback() {
     if (typeof document === 'undefined') return;
     
     setTimeout(() => {
+      // The timer can outlive the page it was started on.
+      if (typeof document === 'undefined') return;
       // Get access to all ImageAnalysisResult components rendered in the DOM
       const resultComponents = document.querySelectorAll('.image-analysis-result');
       console.log(`Found ${resultComponents.length} ImageAnalysisResult components in DOM`);

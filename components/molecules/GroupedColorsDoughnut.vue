@@ -191,6 +191,8 @@ const props = defineProps({
       
       // Wait for DOM to be ready and ensure container has dimensions
       setTimeout(() => {
+        // The timer can outlive the component (unmounted, or the page is gone).
+        if (typeof window === 'undefined') return;
         const container = maximizedChartContainer.value;
         if (!container) return;
         
