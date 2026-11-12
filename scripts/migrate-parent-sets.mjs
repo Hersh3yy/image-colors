@@ -10,7 +10,11 @@
 //
 //   VAMS_API_KEY=… node scripts/migrate-parent-sets.mjs            # dry run: reports, writes nothing
 //   VAMS_API_KEY=… node scripts/migrate-parent-sets.mjs --apply    # creates the set entry if missing, updates images
+//   node --env-file=.env scripts/migrate-parent-sets.mjs           # same, key and VAMS_BASE_URL from .env (local VAMS)
 //   options: --set human32|css32  --base-url https://app.use-vams.me  --max-distance 15 --min-margin 2  --limit N
+//
+// After it has run, do not re-run VAMS's `strapi:import-image-colors`: that
+// import rewrites every image from the Strapi snapshot and would undo this.
 import { fileURLToPath } from 'node:url';
 import { rematchImage } from '../color/rematch.js';
 import { human32 } from '../color/parentSets/human32.js';
@@ -52,8 +56,16 @@ const main = async () => {
   const apiKey = process.env.VAMS_API_KEY;
   if (!apiKey) throw new Error('VAMS_API_KEY is not set');
 
-  const api = async (path, init = {}) => {
+  // VAMS throttles the entries routes (60/min per key): on a 429 wait for the
+  // window it names and try again, so a long run never dies half-way.
+  const api = async (path, init = {}, attempt = 1) => {
     const res = await fetch(`${baseUrl}/api${path}`, { ...init, headers: { 'X-API-Key': apiKey, Accept: 'application/json', 'Content-Type': 'application/json', ...(init.headers || {}) } });
+    if (res.status === 429 && attempt <= 6) {
+      const wait = Math.min(60, Number(res.headers.get('retry-after')) || 10);
+      console.log(`  throttled, waiting ${wait}s (attempt ${attempt})`);
+      await sleep(wait * 1000);
+      return api(path, init, attempt + 1);
+    }
     const body = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(`${init.method || 'GET'} ${path} -> ${res.status} ${body?.message || ''} ${body?.errors ? JSON.stringify(body.errors) : ''}`);
     return body?.data;

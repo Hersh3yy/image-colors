@@ -28,3 +28,7 @@ logs
 # experiment data dumps (Benjamin's paintings)
 docs/experiments/corpus.json
 docs/experiments/**/corpus.json
+
+# written by netlify-cli dev
+deno.lock
+.netlify
