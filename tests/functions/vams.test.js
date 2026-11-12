@@ -8,17 +8,19 @@ const { createVamsGateway, isVamsId } = require('../../netlify/functions/shared/
 const PRESET_TYPE = '11111111-1111-4111-8111-111111111111'
 const IMAGE_TYPE = '22222222-2222-4222-8222-222222222222'
 const SET_TYPE = '33333333-3333-4333-8333-333333333333'
+const JUDGEMENT_TYPE = '44444444-4444-4444-8444-444444444444'
 const P1 = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
 const S1 = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
 
 /** A fake VAMS: records calls, answers like the real API. */
-const fakeVams = ({ presets = [], images = [], sets = [] } = {}) => {
+const fakeVams = ({ presets = [], images = [], sets = [], judgements = [], failPostWhen = null } = {}) => {
   const calls = []
   let created = 0
   const byType = {
     preset: { entries: presets, entry_type: { id: PRESET_TYPE, slug: 'preset' } },
     'processed-image': { entries: images, entry_type: { id: IMAGE_TYPE, slug: 'processed-image' } },
     'parent-colors': { entries: sets, entry_type: { id: SET_TYPE, slug: 'parent-colors' } },
+    judgement: { entries: judgements, entry_type: { id: JUDGEMENT_TYPE, slug: 'judgement' } },
   }
   const http = {
     async get(url) {
@@ -28,6 +30,11 @@ const fakeVams = ({ presets = [], images = [], sets = [] } = {}) => {
     },
     async post(url, body) {
       calls.push(['post', url, body])
+      if (failPostWhen && failPostWhen(body)) {
+        const error = new Error('Request failed with status code 429')
+        error.response = { status: 429, data: { message: 'Too Many Attempts.' } }
+        throw error
+      }
       const id = `cccccccc-cccc-4ccc-8ccc-${String(++created).padStart(12, '0')}`
       return { data: { data: { id, title: body.title, content: body.content, created_at: '2026-10-30T10:00:00.000Z' } } }
     },
@@ -111,5 +118,51 @@ describe('updatePresetInVams', () => {
       'delete /entries/old-1',
     ])
     expect(calls[0][2]).toEqual({ title: 'Room renamed' })
+  })
+})
+
+describe('judgements', () => {
+  const play = { localId: 'l1', hex: '#826644', parentId: 'brown', parentName: 'Brown', parentHex: '#653700', suggestedParentId: 'gray', comparer: { id: 'deltaE2000', version: 1 }, parentSet: { id: S1, version: 1, name: 'Human colour names' }, source: 'play', participant: 'p-abc', context: { margin: 1.0, alternatives: ['gray', 'olive', 'brown'] } }
+
+  it('stores one entry per judgement with the set relation, and reports failures without stopping', async () => {
+    const { http, calls } = fakeVams({ failPostWhen: (body) => body.content?.swatch_hex === '#000001' })
+    const gw = createVamsGateway({ http })
+    const { created, failed } = await gw.createJudgementsInVams([
+      play,
+      { ...play, localId: 'l2', hex: '#000001' },                                    // VAMS says 429
+      { localId: 'l3', hex: '#123456', parentId: 'x', source: 'play' },               // incomplete: never sent
+      { ...play, localId: 'l4', hex: '#5A98C2', parentSet: { id: 'local', version: 0, name: 'draft' }, suggestedParentId: null, comparer: null, participant: null, context: {} },
+    ])
+    const posts = calls.filter((c) => c[0] === 'post')
+    expect(posts).toHaveLength(3)
+    expect(posts[0][2]).toEqual({
+      entry_type_id: JUDGEMENT_TYPE,
+      title: '#826644 → Brown',
+      content: {
+        swatch_hex: '#826644', chosen_parent_id: 'brown', chosen_parent_name: 'Brown', chosen_parent_hex: '#653700',
+        parent_colors: [S1], source: 'play', suggested_parent_id: 'gray', comparer: 'deltaE2000@1',
+        parent_set: { id: S1, version: 1, name: 'Human colour names' }, participant: 'p-abc', context: { margin: 1.0, alternatives: ['gray', 'olive', 'brown'] },
+      },
+    })
+    expect(posts[2][2].content).toEqual({ swatch_hex: '#5A98C2', chosen_parent_id: 'brown', chosen_parent_name: 'Brown', chosen_parent_hex: '#653700', parent_colors: [], source: 'play', parent_set: { id: 'local', version: 0, name: 'draft' } })
+    expect(created.map((j) => j.localId)).toEqual(['l1', 'l4'])
+    expect(created[0]).toMatchObject({ hex: '#826644', parentId: 'brown', suggestedParentId: 'gray', comparer: { id: 'deltaE2000', version: 1 }, parentSet: { id: S1, version: 1 }, source: 'play' })
+    expect(failed).toEqual([
+      { index: 1, localId: 'l2', status: 429, message: 'Too Many Attempts.' },
+      { index: 2, localId: 'l3', message: expect.stringMatching(/needs hex/) },
+    ])
+    expect(calls.filter((c) => c[0] === 'get')).toHaveLength(1) // the judgement type id, once
+  })
+
+  it('reads judgements back oldest first, falling back to the relation when no set object was stored', async () => {
+    const judgements = [
+      { id: 'j2', created_at: '2026-11-12T10:00:02.000Z', content: { swatch_hex: '#111111', chosen_parent_id: 'black', chosen_parent_name: 'Black', chosen_parent_hex: '#000000', parent_colors: [S1], source: 'review' } },
+      { id: 'j1', created_at: '2026-11-12T10:00:01.000Z', content: { swatch_hex: '#826644', chosen_parent_id: 'brown', chosen_parent_name: 'Brown', chosen_parent_hex: '#653700', parent_set: { id: 'human-32', version: 1, name: 'Human' }, comparer: 'oklab@1', source: 'play', participant: 'p-abc' } },
+    ]
+    const { http } = fakeVams({ judgements })
+    const list = await createVamsGateway({ http }).fetchJudgementsFromVams()
+    expect(list.map((j) => j.id)).toEqual(['j1', 'j2'])
+    expect(list[0]).toMatchObject({ hex: '#826644', parentId: 'brown', comparer: { id: 'oklab', version: 1 }, parentSet: { id: 'human-32', version: 1 }, participant: 'p-abc', suggestedParentId: null })
+    expect(list[1]).toMatchObject({ parentSet: { id: S1 }, source: 'review', comparer: null, context: {} })
   })
 })

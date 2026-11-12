@@ -9,6 +9,7 @@ netlify/functions/
 │   └── vams.js             # gateway: VAMS entries ⇄ the preset shape the app speaks
 ├── presets/presets.js      # GET / POST / PUT / DELETE presets (VAMS when CMS_SOURCE=vams, Strapi otherwise)
 ├── parent-sets/            # GET every Parent Colour Set version / POST a new version (VAMS only)
+├── judgements/             # GET every Judgement / POST a batch from play mode or a correction (VAMS only)
 └── upload/                 # POST an image to Spaces (multipart via busboy)
 ```
 
@@ -33,6 +34,17 @@ DELETE /api/presets?access=ACCESS_TOKEN&presetId=PRESET_ID
 GET  /api/parent-sets?access=ACCESS_TOKEN   -> { data: [{ id, name, version, colors, notes, createdAt }] }
 POST /api/parent-sets?access=ACCESS_TOKEN   -> { data: { id, ... } }   body: { name, version, colors:[{ id, name, hex }], notes }
 ```
+
+## Judgements (VAMS only)
+
+```
+GET  /api/judgements?access=ACCESS_TOKEN   -> { data: [{ id, hex, parentId, parentName, parentHex, suggestedParentId, comparer, parentSet, source, participant, context, createdAt }] }
+POST /api/judgements?access=ACCESS_TOKEN   -> { data: [created…], failed: [{ index, localId, status, message }] }   body: { judgements: [… ≤ 20] }
+```
+
+One VAMS `judgement` entry per statement "this colour belongs to that parent" (`source`: `play` or
+`review`). A failed entry is reported next to its `localId` and does not stop the batch; the
+browser keeps what failed in its queue and sends it again.
 
 One VAMS `parent-colors` entry per version; the entry uuid is the set id a processed image is
 stamped with (`parent_colors`). Without `CMS_SOURCE=vams` GET returns an empty list and the app

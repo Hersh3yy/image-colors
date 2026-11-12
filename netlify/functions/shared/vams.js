@@ -6,6 +6,7 @@
 // receives the Strapi-era shape { data: [ { id, attributes: { Name, processed_images } } ] }.
 // Parent Colour Sets: one `parent-colors` entry per version ({ version, colors, notes });
 // the entry uuid is the set id a processed image is stamped with (`parent_colors`).
+// Judgements: one `judgement` entry per statement "this colour belongs to that parent".
 //
 // `createVamsGateway({ http })` takes any client with get/post/put/delete so the
 // gateway can be tested without a network; the default client is axios with the
@@ -196,6 +197,84 @@ const createVamsGateway = ({ http } = {}) => {
     return entryToParentSet(created?.data || { id: null, title: name, content: { version, colors, notes } });
   };
 
+  // --- Judgements: one entry per statement ---
+  const SOURCES = ["play", "review"];
+
+  const judgementToContent = (j) => {
+    const setId = j.parentSet?.id;
+    const content = {
+      swatch_hex: j.hex,
+      chosen_parent_id: j.parentId,
+      chosen_parent_name: j.parentName,
+      chosen_parent_hex: j.parentHex,
+      parent_colors: isVamsId(setId) ? [setId] : [],
+      source: j.source,
+    };
+    if (j.suggestedParentId) content.suggested_parent_id = j.suggestedParentId;
+    if (j.comparer?.id) content.comparer = `${j.comparer.id}@${j.comparer.version ?? 1}`;
+    if (j.parentSet?.id) content.parent_set = { id: j.parentSet.id, version: j.parentSet.version ?? 0, name: j.parentSet.name || "" };
+    if (j.participant) content.participant = j.participant;
+    if (j.context && Object.keys(j.context).length) content.context = j.context;
+    return content;
+  };
+
+  const entryToJudgement = (entry) => {
+    const c = entry.content || {};
+    const relation = (c.parent_colors || [])[0] || null;
+    const [comparerId, comparerVersion] = String(c.comparer || "").split("@");
+    return {
+      id: entry.id,
+      hex: c.swatch_hex,
+      parentId: c.chosen_parent_id,
+      parentName: c.chosen_parent_name,
+      parentHex: c.chosen_parent_hex,
+      suggestedParentId: c.suggested_parent_id || null,
+      comparer: comparerId ? { id: comparerId, version: Number(comparerVersion) || 1 } : null,
+      parentSet: c.parent_set && c.parent_set.id ? c.parent_set : relation ? { id: relation } : null,
+      source: c.source || null,
+      participant: c.participant || null,
+      context: c.context || {},
+      createdAt: entry.created_at || null,
+    };
+  };
+
+  const validJudgement = (j) =>
+    Boolean(j && j.hex && j.parentId && j.parentName && j.parentHex && SOURCES.includes(j.source));
+
+  const fetchJudgementsFromVams = async () => {
+    const { entries } = await getByType("judgement");
+    return entries
+      .map(entryToJudgement)
+      .sort((a, b) => String(a.createdAt || "").localeCompare(String(b.createdAt || "")));
+  };
+
+  // One POST per judgement, in order. A failure is reported next to its index
+  // and does not stop the rest: the caller keeps what failed and sends it again.
+  const createJudgementsInVams = async (judgements) => {
+    const created = [];
+    const failed = [];
+    if (!Array.isArray(judgements) || !judgements.length) return { created, failed };
+    const judgementTypeId = await typeId("judgement");
+    for (let index = 0; index < judgements.length; index++) {
+      const j = judgements[index];
+      if (!validJudgement(j)) {
+        failed.push({ index, localId: j?.localId ?? null, message: "A judgement needs hex, parentId, parentName, parentHex and a source (play|review)" });
+        continue;
+      }
+      try {
+        const { data } = await client.post("/entries", {
+          entry_type_id: judgementTypeId,
+          title: `${j.hex} → ${j.parentName}`.slice(0, 255),
+          content: judgementToContent(j),
+        });
+        created.push({ ...entryToJudgement(data?.data || { content: judgementToContent(j) }), localId: j.localId ?? null });
+      } catch (error) {
+        failed.push({ index, localId: j.localId ?? null, status: error.response?.status || null, message: error.response?.data?.message || error.message });
+      }
+    }
+    return { created, failed };
+  };
+
   return {
     fetchPresetsFromVams,
     createPresetInVams,
@@ -203,6 +282,8 @@ const createVamsGateway = ({ http } = {}) => {
     deletePresetInVams,
     fetchParentSetsFromVams,
     createParentSetInVams,
+    fetchJudgementsFromVams,
+    createJudgementsInVams,
     imageToContent,
     contentToImage,
   };
