@@ -142,8 +142,17 @@ export const compareComparers = (comparers, hexes, { tieMargin = 3 } = {}) => {
   });
 };
 
-/** Half-width of a 95 % interval for an agreement measured on n judgements (normal approximation). */
-export const margin95 = (agreement, n) => (n && agreement !== null ? round(1.96 * Math.sqrt((agreement * (1 - agreement)) / n)) : null);
+/**
+ * Half-width of a 95 % interval for an agreement measured on n judgements.
+ * Agresti–Coull ("add two successes and two failures"): unlike the plain
+ * normal approximation it does not claim ±0 for 0 of 4 or 4 of 4.
+ */
+export const margin95 = (agreement, n) => {
+  if (!n || agreement === null || agreement === undefined) return null;
+  const adjustedN = n + 4;
+  const p = (agreement * n + 2) / adjustedN;
+  return round(1.96 * Math.sqrt((p * (1 - p)) / adjustedN));
+};
 
 /** Fewer judgements than this and the comparers cannot be told apart. */
 export const MIN_JUDGEMENTS_FOR_VERDICT = 30;

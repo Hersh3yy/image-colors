@@ -84,7 +84,8 @@ describe('buildEvaluationReport', () => {
     const learned = report.rows.find((r) => r.heldOut)
     expect(learned.agreement).toBeGreaterThan(base.agreement)
     expect(report.verdict).toEqual({ state: 'ahead', comparerId: 'deltaE2000+judgements' })
-    expect(margin95(0.5, 100)).toBeCloseTo(0.098, 3)
+    expect(margin95(0.5, 100)).toBeCloseTo(0.096, 3)
+    expect(margin95(0, 4)).toBeCloseTo(0.3, 2) // 0 of 4 is not "0 % ± 0"
     expect(margin95(null, 0)).toBeNull()
   })
 })
