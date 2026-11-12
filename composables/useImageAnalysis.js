@@ -25,7 +25,7 @@ export function useImageAnalysis() {
    * @param {Object} params.activePreset - Active preset if any
    * @param {Array} params.activePresetImages - Images in active preset
    */
-  const handleAnalysis = async ({ files, parentColors, analysisSettings, activePreset, activePresetImages }) => {
+  const handleAnalysis = async ({ files, parentColors, analysisSettings, activePreset, activePresetImages, judgements = [] }) => {
     if (!files?.length) return;
     
     isProcessing.value = true;
@@ -50,7 +50,7 @@ export function useImageAnalysis() {
           // Analyze the image using the image analyzer service
           // Pass the whole settings object: analyzeImage maps every setting
           // (incl. maxImageSize, maxIterations, reproducibleRuns) to options.
-          const result = await analyzeImage(file, parentColors, analysisSettings);
+          const result = await analyzeImage(file, parentColors, analysisSettings, { judgements });
 
           // Create a new image object with analysis results
           const newImage = {
@@ -100,7 +100,7 @@ export function useImageAnalysis() {
    * @param {Object} activePreset - Active preset if any
    * @param {Array} activePresetImages - Images in active preset
    */
-  const handleReanalysis = async (image, parentColors, analysisSettings, activePreset, activePresetImages) => {
+  const handleReanalysis = async (image, parentColors, analysisSettings, activePreset, activePresetImages, judgements = []) => {
     isProcessing.value = true;
     error.value = null;
 
@@ -113,7 +113,7 @@ export function useImageAnalysis() {
       const file = new File([blob], image.name, { type: blob.type });
 
       // Reanalyze with current settings
-      const result = await analyzeImage(file, parentColors, analysisSettings);
+      const result = await analyzeImage(file, parentColors, analysisSettings, { judgements });
 
       // Create updated image object, preserving the original timestamp to maintain position
       const updatedImage = {

@@ -14,12 +14,12 @@ const sameParent = (inSet, stored) => Boolean(inSet && stored?.hex && inSet.hex.
 /**
  * @param {Object} image      a Processed Image: { colors: [{ color, percentage, pantone, parent }], metadata, ... }
  * @param {Object} parentSet  the set to assign against
- * @param {Object} [options]  { comparerId, problematic: { maxDistance, minMargin } }
+ * @param {Object} [options]  { comparerId, comparerOptions, problematic: { maxDistance, minMargin } }
  * @returns a new image; the original is not mutated. The first pre-v2 assignment
  *          of each colour is kept as `legacyParent` so nothing is lost.
  */
-export const rematchImage = (image, parentSet, { comparerId = DEFAULT_COMPARER_ID, problematic = DEFAULT_PROBLEMATIC } = {}) => {
-  const comparer = createComparer(comparerId, parentSet);
+export const rematchImage = (image, parentSet, { comparerId = DEFAULT_COMPARER_ID, comparerOptions = {}, problematic = DEFAULT_PROBLEMATIC } = {}) => {
+  const comparer = createComparer(comparerId, parentSet, comparerOptions);
   const colors = (image.colors || []).map((c) => {
     // A person's correction stands for as long as the parent they chose is
     // still in the set, unchanged. Only the machine's own choices are redone.

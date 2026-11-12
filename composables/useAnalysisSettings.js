@@ -1,5 +1,6 @@
 import { watch } from 'vue';
 import { useState } from '#app';
+import { DEFAULT_COMPARER_ID, isComparerId } from '@/color/comparers';
 
 // Storage key for persisting settings
 const STORAGE_KEY = 'image-analysis-settings';
@@ -21,6 +22,9 @@ export const defaultSettings = {
   // Problematic matches — both limits in ΔE₀₀ (CONTEXT.md "Problematic Match")
   maxParentDistance: 15,     // flag a colour further than this from its parent (5-30)
   minParentMargin: 2,        // flag a near-tie: runner-up parent closer than this (0-10)
+
+  // Which Comparer assigns a colour to a parent colour (see color/comparers)
+  comparerId: DEFAULT_COMPARER_ID,
 };
 
 const num = (value, fallback) => (typeof value === 'number' && !Number.isNaN(value) ? value : fallback);
@@ -44,6 +48,9 @@ export const validateSettingsRanges = (settings) => {
   // Problematic-match limits
   validated.maxParentDistance = Math.max(5, Math.min(30, num(validated.maxParentDistance, defaultSettings.maxParentDistance)));
   validated.minParentMargin = Math.max(0, Math.min(10, num(validated.minParentMargin, defaultSettings.minParentMargin)));
+
+  // An unknown Comparer (renamed, removed, or a typo in an old payload) falls back to the default
+  validated.comparerId = isComparerId(validated.comparerId) ? validated.comparerId : DEFAULT_COMPARER_ID;
 
   // Drop settings that no longer exist (older localStorage payloads carried them)
   delete validated.colorSpace;

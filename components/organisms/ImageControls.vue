@@ -336,9 +336,26 @@
           <div class="space-y-4 bg-gray-50 p-4 rounded-lg">
             <h4 class="font-medium text-gray-700">Color Matching Settings</h4>
             <p class="text-xs text-gray-500">
-              Colours are analysed in CIELAB and matched with CIEDE2000 (ΔE₀₀). These are fixed, not settings.
+              Colours are extracted in CIELAB. The Comparer decides which parent colour each one belongs to.
             </p>
             <div class="space-y-4">
+              <!-- Comparer -->
+              <div class="space-y-2">
+                <label for="comparer-select" class="block text-sm font-medium text-gray-700">Comparer</label>
+                <select
+                  id="comparer-select"
+                  v-model="settings.comparerId"
+                  class="w-full border border-gray-300 rounded px-2 py-1.5 text-sm bg-white"
+                >
+                  <option v-for="comparer in comparers" :key="comparer.id" :value="comparer.id">
+                    {{ comparer.label }}
+                  </option>
+                </select>
+                <p class="text-xs text-gray-500">
+                  Applies to new analyses and to “Re-match images”. The Evaluation panel shows which one agrees with people most often.
+                </p>
+              </div>
+
               <!-- Problematic: too far from its parent -->
               <div class="space-y-2">
                 <label class="block text-sm font-medium text-gray-700">
@@ -532,6 +549,9 @@ import { useRoute } from "#app";
 // Components auto-imported by Nuxt
 import { useAnalysisSettings } from '@/composables/useAnalysisSettings';
 import { useParentColors } from '@/composables/useParentColors';
+import { listComparers } from '@/color/comparers';
+
+const comparers = listComparers();
 
 const props = defineProps({
   isProcessing: Boolean,

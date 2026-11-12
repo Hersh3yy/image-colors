@@ -12,9 +12,9 @@
         <span>Color Space:</span>
         <span class="font-medium">{{ analysisSettings?.colorSpace || 'LAB' }}</span>
       </div>
-      <div class="flex justify-between">
-        <span>Distance Method:</span>
-        <span class="font-medium">ΔE₀₀ (CIEDE2000)</span>
+      <div class="flex justify-between gap-4">
+        <span>Comparer:</span>
+        <span class="font-medium text-right">{{ comparerLabel }}</span>
       </div>
       <div class="flex justify-between">
         <span>Sample Size:</span>
@@ -43,10 +43,19 @@
 <script setup>
 // InfoTooltip auto-imported by Nuxt
 
+import { computed } from 'vue';
+import { listComparers, DEFAULT_COMPARER_ID } from '@/color/comparers';
+
 const props = defineProps({
   analysisSettings: {
     type: Object,
     default: () => ({})
   }
+});
+
+// Results saved before the Comparer was a setting were all made with the default.
+const comparerLabel = computed(() => {
+  const id = props.analysisSettings?.comparerId || DEFAULT_COMPARER_ID;
+  return listComparers().find((c) => c.id === id)?.label || id;
 });
 </script>

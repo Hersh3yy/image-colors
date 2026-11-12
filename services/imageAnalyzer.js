@@ -2,6 +2,7 @@
 import { getImageColors } from "./colorAnalysis";
 import { matchColors } from "@/color/match";
 import { DEFAULT_MAX_IMAGE_SIZE } from "./imageAnalyzerSupport";
+import { DEFAULT_COMPARER_ID, isComparerId } from "@/color/comparers";
 
 /**
  * Fixed facts of the pipeline, reported with every result so older UI and
@@ -29,6 +30,8 @@ export const settingsToAnalysisOptions = (settings = {}) => {
     maxIterations: settings.maxIterations ?? 30,    // 10-100
     maxParentDistance: settings.maxParentDistance ?? 15,   // ΔE₀₀, 5-30
     minParentMargin: settings.minParentMargin ?? 2,        // ΔE₀₀, 0-10
+    // Which Comparer assigns a colour to a parent (color/comparers); unknown ids fall back.
+    comparerId: isComparerId(settings.comparerId) ? settings.comparerId : DEFAULT_COMPARER_ID,
   };
   if (settings.reproducibleRuns) options.seed = REPRODUCIBLE_SEED;
   return options;
@@ -47,12 +50,14 @@ export const settingsToAnalysisOptions = (settings = {}) => {
  * @param {File|Blob} imageBlob - The image file or blob to analyze
  * @param {Array} parentColors - Array of parent colors to match extracted colors against
  * @param {Object} settings - Analysis Settings (or already-built options)
+ * @param {Object} [context] - what a Comparer may need beyond the set: { judgements }
  * @returns {Object} - Analysis result including matched colors and metadata
  */
 export const analyzeImage = async (
   imageBlob,
   parentColors = [],
-  settings = {}
+  settings = {},
+  context = {}
 ) => {
   try {
     const options = settingsToAnalysisOptions(settings);
@@ -64,10 +69,12 @@ export const analyzeImage = async (
     console.log(`Extracted ${analyzedColors.length} colors from image`);
 
     // Step 2: name each colour from the reference list and assign it to a parent
-    // (Comparer = CIEDE2000 nearest prototype). A match is problematic when it is
-    // further than maxParentDistance from its parent or a near-tie (margin below
+    // with the chosen Comparer. A match is problematic when it is further than
+    // maxParentDistance from its parent or a near-tie (margin below
     // minParentMargin) — both in ΔE₀₀.
     const matchedColors = matchColors(analyzedColors, parentColors, {
+      comparerId: options.comparerId,
+      comparerOptions: { judgements: context.judgements || [] },
       problematic: { maxDistance: options.maxParentDistance, minMargin: options.minParentMargin }
     });
 
@@ -83,6 +90,7 @@ export const analyzeImage = async (
         maxIterations: options.maxIterations,
         maxParentDistance: options.maxParentDistance,
         minParentMargin: options.minParentMargin,
+        comparerId: options.comparerId,
         reproducibleRuns: options.seed !== undefined,
         seed: options.seed
       },

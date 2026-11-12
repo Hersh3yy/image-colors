@@ -24,6 +24,7 @@ export { marginProblematicRule, summarizeMatches };
  * @param {Object|Array} parents   a Parent Colour Set, or the legacy [{ name, hex }] list
  * @param {Object} [options]
  * @param {string} [options.comparerId]           default 'deltaE2000'
+ * @param {Object} [options.comparerOptions]      passed to the comparer (e.g. { judgements } for the judgement-aware one)
  * @param {Object} [options.problematic]          { maxDistance, minMargin } for the Assignment
  * @param {Function} [options.isProblematic]      which matches go to the review list
  *                                                (default: the distance-and-margin rule)
@@ -32,13 +33,14 @@ export { marginProblematicRule, summarizeMatches };
 export const matchColors = (analyzedColors, parents = [], options = {}) => {
   const {
     comparerId = DEFAULT_COMPARER_ID,
+    comparerOptions = {},
     problematic = DEFAULT_PROBLEMATIC,
     isProblematic = marginProblematicRule(),
   } = options;
 
   const hasParents = Array.isArray(parents) ? parents.length > 0 : parents?.parents?.length > 0;
   const parentSet = hasParents ? asParentSet(parents) : null;
-  const comparer = parentSet ? createComparer(comparerId, parentSet) : null;
+  const comparer = parentSet ? createComparer(comparerId, parentSet, comparerOptions) : null;
 
   const matches = analyzedColors.map((color) => {
     const reference = findClosestReferenceColor(color.color);

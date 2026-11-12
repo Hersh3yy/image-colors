@@ -8,7 +8,9 @@ describe('settingsToAnalysisOptions', () => {
     const settings = { sampleSize: 25000, k: 7, maxImageSize: 400, maxIterations: 55, maxParentDistance: 12, minParentMargin: 1.5, reproducibleRuns: false }
     const options = settingsToAnalysisOptions(settings)
 
-    expect(options).toMatchObject({ sampleSize: 25000, k: 7, maxImageSize: 400, maxIterations: 55, maxParentDistance: 12, minParentMargin: 1.5 })
+    expect(options).toMatchObject({ sampleSize: 25000, k: 7, maxImageSize: 400, maxIterations: 55, maxParentDistance: 12, minParentMargin: 1.5, comparerId: 'deltaE2000' })
+    expect(settingsToAnalysisOptions({ ...settings, comparerId: 'oklab' }).comparerId).toBe('oklab')
+    expect(settingsToAnalysisOptions({ ...settings, comparerId: 'euclid-rgb' }).comparerId).toBe('deltaE2000') // unknown: the default
     expect(options.seed).toBeUndefined() // unseeded by default: run-to-run variation is wanted
   })
 
@@ -18,7 +20,7 @@ describe('settingsToAnalysisOptions', () => {
 
   it('accepts the defaults from useAnalysisSettings unchanged', () => {
     const options = settingsToAnalysisOptions(defaultSettings)
-    expect(options).toEqual({ sampleSize: 10000, k: 13, maxImageSize: 800, maxIterations: 30, maxParentDistance: 15, minParentMargin: 2 })
+    expect(options).toEqual({ sampleSize: 10000, k: 13, maxImageSize: 800, maxIterations: 30, maxParentDistance: 15, minParentMargin: 2, comparerId: 'deltaE2000' })
   })
 })
 
@@ -26,7 +28,9 @@ describe('validateSettingsRanges', () => {
   it('clamps numbers, coerces the reproducible flag, and drops retired settings from old localStorage payloads', () => {
     const v = validateSettingsRanges({ sampleSize: 5, k: 99, maxImageSize: 10, maxIterations: 1000, maxParentDistance: 99, minParentMargin: -1,
       reproducibleRuns: 'yes', colorSpace: 'lab', distanceMethod: 'deltaE', confidenceThreshold: 20 })
-    expect(v).toEqual({ sampleSize: 1000, k: 20, maxImageSize: 200, maxIterations: 100, maxParentDistance: 30, minParentMargin: 0, reproducibleRuns: true })
+    expect(v).toEqual({ sampleSize: 1000, k: 20, maxImageSize: 200, maxIterations: 100, maxParentDistance: 30, minParentMargin: 0, reproducibleRuns: true, comparerId: 'deltaE2000' })
+    expect(validateSettingsRanges({ comparerId: 'deltaE2000+judgements' }).comparerId).toBe('deltaE2000+judgements')
+    expect(validateSettingsRanges({ comparerId: 'gone' }).comparerId).toBe('deltaE2000')
     expect(validateSettingsRanges({ minParentMargin: 0 }).minParentMargin).toBe(0) // 0 is a value, not "unset"
   })
 })

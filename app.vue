@@ -123,6 +123,7 @@ import { useAnalysisSettings } from '@/composables/useAnalysisSettings';
 import { useParentColors } from '@/composables/useParentColors';
 import { useColorFeedback } from '@/composables/useColorFeedback';
 import { rematchImages } from '@/color/rematch';
+import { useJudgements, judgementsForSet } from '@/composables/useJudgements';
 
 /**
  * Add Highcharts script for data visualization
@@ -177,6 +178,10 @@ const { parentColors, updateParentColors, activeParentSet } = useParentColors();
 
 // Color Feedback System
 const colorFeedback = useColorFeedback();
+
+// Judgements made against the active set: what a judgement-aware Comparer reads.
+const { all: allJudgements, loadJudgements } = useJudgements();
+const setJudgements = computed(() => judgementsForSet(allJudgements.value, activeParentSet.value));
 
 /**
  * ===================================
@@ -234,7 +239,8 @@ const handleAnalysis = async ({ files, settings: providedSettings }) => {
     parentColors: activeParentSet.value,
     analysisSettings: currentSettings,
     activePreset: activePreset.value,
-    activePresetImages: activePresetImages.value
+    activePresetImages: activePresetImages.value,
+    judgements: setJudgements.value
   });
 };
 
@@ -256,7 +262,8 @@ const handleReanalysis = async (image, index) => {
       activeParentSet.value,
       currentSettings,
       activePreset.value,
-      activePresetImages.value || []
+      activePresetImages.value || [],
+      setJudgements.value
     );
     
   } catch (error) {
@@ -303,6 +310,8 @@ const handleRematch = () => {
   if (!images.length) return;
   const settings = analysisSettings?.settings?.value || {};
   const rematched = rematchImages(images, activeParentSet.value, {
+    comparerId: settings.comparerId,
+    comparerOptions: { judgements: setJudgements.value },
     problematic: { maxDistance: settings.maxParentDistance ?? 15, minMargin: settings.minParentMargin ?? 2 }
   });
   if (activePreset.value) activePresetImages.value = rematched;
@@ -378,6 +387,8 @@ const handleFeedbackSubmitted = (feedback) => {
 onMounted(async () => {
   // Load presets from storage
   await loadPresets();
+  // Judgements feed a judgement-aware Comparer; not needed for the first paint.
+  loadJudgements();
 });
 </script>
 

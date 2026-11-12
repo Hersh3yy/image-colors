@@ -29,6 +29,11 @@ describe('rematchImage', () => {
     expect(typeof out.metadata.averageConfidence).toBe('number')
   })
 
+  it('re-matches with the comparer it is given', () => {
+    const out = rematchImage(legacyImage, human32, { comparerId: 'oklab' })
+    expect(out.metadata.comparer).toEqual({ id: 'oklab', version: 1 })
+  })
+
   it('re-matching twice keeps the original legacyParent', () => {
     const once = rematchImage(legacyImage, human32)
     const twice = rematchImage(once, css32)
