@@ -24,7 +24,7 @@
     />
 
     <!-- Main Toolbar -->
-    <OrganismsMainToolbar />
+    <OrganismsMainToolbar @play="showPlay = true" />
 
     <!-- Main Content -->
     <main class="container mx-auto px-4 py-8">
@@ -96,6 +96,13 @@
       @notification="showNotification"
       @feedback-submitted="handleFeedbackSubmitted"
       @save-match-preference="colorFeedback.handleSaveMatchPreference"
+    />
+
+    <!-- Play mode: sort colours into parent colours; every answer is a Judgement -->
+    <OrganismsPlayMode
+      :is-visible="showPlay"
+      :images="currentImages"
+      @close="showPlay = false"
     />
 
   </div>
@@ -171,6 +178,7 @@ const colorFeedback = useColorFeedback();
  */
 const headerRef = ref(null);
 const feedbackManagerRef = ref(null);
+const showPlay = ref(false);
 
 /**
  * ===================================

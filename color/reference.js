@@ -13,6 +13,9 @@ const prepare = () => {
 
 export const referenceListSize = () => referenceColors.length;
 
+/** Every reference colour as an upper-case hex: real-world colours to play with when no image is loaded. */
+export const referenceHexes = () => referenceColors.map((c) => `#${String(c.hex).toUpperCase()}`);
+
 /** Nearest reference colour by ΔE₀₀: { color: { pantone, name, hex, ... }, distance, confidence }. */
 export const findClosestReferenceColor = (hex) => {
   const c = toColor(hex);

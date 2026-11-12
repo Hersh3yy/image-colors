@@ -4,6 +4,7 @@
   This component displays the main application toolbar with:
   - Application title
   - About button
+  - Sort colours (play mode: collects judgements)
 -->
 
 <template>
@@ -19,8 +20,18 @@
         </svg>
       </button>
     </div>
+    <div class="flex items-center gap-2">
+      <button
+        @click="$emit('play')"
+        class="px-3 py-1 bg-blue-600 text-white text-sm rounded hover:bg-blue-700"
+        title="Sort colours into parent colours — every answer is kept as a judgement"
+      >
+        Sort colours
+      </button>
+    </div>
   </div>
 </template>
 
 <script setup>
+defineEmits(['play']);
 </script> 
