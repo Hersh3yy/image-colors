@@ -1,6 +1,6 @@
 import { watch } from 'vue';
-import { useState } from '#app';
 import { DEFAULT_COMPARER_ID, isComparerId } from '@/color/comparers';
+import { useStoredState } from './useStoredState';
 
 // Storage key for persisting settings
 const STORAGE_KEY = 'image-analysis-settings';
@@ -70,31 +70,16 @@ export const validateSettingsRanges = (settings) => {
  * @property {Function} resetSettings - Reset to default settings
  */
 export const useAnalysisSettings = () => {
-  /**
-   * Load settings from localStorage or use defaults
-   * Ensures required settings are always present and valid
-   *
-   * @returns {Object} - Validated settings object
-   */
-  const loadStoredSettings = () => {
-    if (typeof localStorage !== 'undefined') {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        try {
-          const parsedSettings = JSON.parse(stored);
-          return validateSettingsRanges({ ...defaultSettings, ...parsedSettings });
-        } catch (e) {
-          console.error('Error parsing stored settings:', e);
-          return { ...defaultSettings };
-        }
-      }
-    }
-    return { ...defaultSettings };
-  };
-
   // One shared state for the whole app (app.vue and ImageControls each used to
   // own a separate copy, so a slider change in one never reached the other).
-  const settings = useState('analysisSettings', loadStoredSettings);
+  // Stored settings are read in the browser, not during server rendering:
+  // before, every page load came up with the defaults and wrote them back.
+  const settings = useStoredState(
+    'analysisSettings',
+    STORAGE_KEY,
+    () => ({ ...defaultSettings }),
+    (stored) => (stored && typeof stored === 'object' ? validateSettingsRanges({ ...defaultSettings, ...stored }) : undefined)
+  );
 
   /**
    * Update settings with validation

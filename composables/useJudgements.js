@@ -12,6 +12,7 @@
 import { computed } from 'vue';
 import { useState, useRoute, useRuntimeConfig } from '#app';
 import { isValidColor, normalizeHex } from '@/color/space';
+import { useStoredState, writeStored } from './useStoredState';
 
 const FUNCTIONS_BASE = '/.netlify/functions';
 const PENDING_KEY = 'pendingJudgements';
@@ -21,24 +22,8 @@ const MAX_ATTEMPTS = 5;
 export const JUDGEMENT_BATCH = 20;
 
 const randomId = (prefix) => `${prefix}-${Math.random().toString(36).slice(2, 10)}`;
-const hasStorage = () => typeof window !== 'undefined' && Boolean(window.localStorage);
-const readJson = (key, fallback) => {
-  if (!hasStorage()) return fallback;
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : fallback;
-  } catch {
-    return fallback;
-  }
-};
-const writeJson = (key, value) => {
-  if (!hasStorage()) return;
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch (error) {
-    console.error(`Could not store ${key}:`, error);
-  }
-};
+const inBrowser = () => typeof window !== 'undefined';
+const writeJson = writeStored;
 
 /**
  * Build one Judgement from what a person chose. Pure; throws on incomplete input.
@@ -92,15 +77,15 @@ export function useJudgements({ fetcher, autoFlushMs = 1500 } = {}) {
   const doFetch = fetcher || ((...args) => globalThis.fetch(...args));
 
   const saved = useState('judgements', () => []);
-  const pending = useState('judgementsPending', () => readJson(PENDING_KEY, []));
+  // Both live in localStorage and are read in the browser, not during server
+  // rendering (see useStoredState): the queue must never come back empty.
+  const pending = useStoredState('judgementsPending', PENDING_KEY, () => [], (stored) => (Array.isArray(stored) ? stored : undefined));
   const status = useState('judgementsStatus', () => ({ loading: false, flushing: false, error: null, loaded: false }));
-  const participant = useState('judgementParticipant', () => {
-    const stored = readJson(PARTICIPANT_KEY, null);
-    if (stored?.id) return stored;
-    const fresh = { id: randomId('p'), name: '' };
-    writeJson(PARTICIPANT_KEY, fresh);
-    return fresh;
-  });
+  const participant = useStoredState('judgementParticipant', PARTICIPANT_KEY, () => ({ id: '', name: '' }), (stored) => (stored?.id ? stored : undefined));
+  if (inBrowser() && !participant.value.id) {
+    participant.value = { id: randomId('p'), name: '' };
+    writeJson(PARTICIPANT_KEY, participant.value);
+  }
 
   const getAccessToken = () => route.query.access || runtimeConfig.public?.presetAccessToken || '';
   const url = () => `${FUNCTIONS_BASE}/judgements?access=${encodeURIComponent(getAccessToken())}`;
