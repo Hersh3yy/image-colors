@@ -2,6 +2,8 @@
 // ships only when this says it agrees with people at least as well as the one in
 // use. Judgements: [{ hex, parentId, participant?, source? }].
 
+import { toColor } from './space.js';
+
 const round = (x) => Math.round(x * 1000) / 1000;
 
 /** Agreement of one comparer with a body of Judgements, plus the confusion between parents. */
@@ -56,6 +58,60 @@ export const interRaterAgreement = (judgements) => {
     }
   }
   return { pairs, agreement: pairs ? round(agree / pairs) : null };
+};
+
+/**
+ * Held-out agreement for a Comparer that is built from Judgements: each colour
+ * is predicted by a comparer made from the judgements on every OTHER colour
+ * (leave one colour out), so a judgement never helps predict itself or its
+ * duplicates. With more than `maxColours` distinct colours a fixed sample of
+ * them is tested (each still against all the others).
+ *
+ * @param {Function} makeComparer  (trainingJudgements) => comparer
+ * @param {Array} judgements       [{ hex, parentId }]
+ */
+export const leaveOneColourOut = (makeComparer, judgements, { maxColours = 400 } = {}) => {
+  const prepared = (judgements || []).map((j) => ({ ...j, key: String(j.hex).toUpperCase(), color: toColor(j.hex) }));
+  const byHex = new Map();
+  for (const j of prepared) {
+    if (!byHex.has(j.key)) byHex.set(j.key, []);
+    byHex.get(j.key).push(j);
+  }
+  const step = Math.max(1, Math.ceil(byHex.size / maxColours));
+  const tested = [...byHex.keys()].filter((_, i) => i % step === 0);
+  let n = 0, top1 = 0, top3 = 0, decided = 0;
+  for (const key of tested) {
+    const ranked = makeComparer(prepared.filter((j) => j.key !== key)).rank(key);
+    if (ranked[0]?.decidedBy) decided++;
+    for (const j of byHex.get(key)) {
+      n++;
+      if (ranked[0]?.parentId === j.parentId) top1++;
+      if (ranked.slice(0, 3).some((r) => r.parentId === j.parentId)) top3++;
+    }
+  }
+  return {
+    n,
+    colours: tested.length,
+    totalColours: byHex.size,
+    agreement: n ? round(top1 / n) : null,
+    top3Agreement: n ? round(top3 / n) : null,
+    decidedByJudgements: tested.length ? round(decided / tested.length) : null,
+  };
+};
+
+/**
+ * Where people and a comparer disagree most: [{ human, machine, count }] with
+ * the parents resolved from the set, most frequent first.
+ */
+export const topConfusions = (evaluation, parentSet, limit = 8) => {
+  const parent = (id) => parentSet.parents.find((p) => p.id === id) || { id, name: id ?? '—', hex: null };
+  const pairs = [];
+  for (const [human, row] of Object.entries(evaluation?.confusion || {})) {
+    for (const [machine, count] of Object.entries(row)) {
+      if (machine !== human) pairs.push({ human: parent(human), machine: parent(machine), count });
+    }
+  }
+  return pairs.sort((a, b) => b.count - a.count).slice(0, limit);
 };
 
 /**

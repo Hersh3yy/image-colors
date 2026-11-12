@@ -19,6 +19,7 @@ export const assignmentToParentField = (assignment, fallbackHex = null) =>
         alternatives: assignment.alternatives,
         problematic: assignment.problematic,
         reasons: assignment.reasons,
+        ...(assignment.decidedBy ? { decidedBy: assignment.decidedBy } : {}),
       }
     : { id: null, name: null, hex: fallbackHex, distance: null, confidence: 0, margin: null, alternatives: [], problematic: false, reasons: [] };
 
@@ -36,7 +37,8 @@ export const assignColor = (comparer, hex, rules = {}) => {
   const margin = second ? second.distance - best.distance : Infinity;
   const reasons = [];
   if (best.distance > maxDistance) reasons.push('distance');
-  if (margin < minMargin) reasons.push('margin');
+  // A near-tie that people already settled does not need another human look.
+  if (!best.decidedBy && margin < minMargin) reasons.push('margin');
   return {
     parentId: best.parentId,
     name: best.name,
@@ -47,6 +49,7 @@ export const assignColor = (comparer, hex, rules = {}) => {
     alternatives: ranked.slice(0, 3).map(({ parentId, name, hex: h, distance }) => ({ parentId, name, hex: h, distance })),
     problematic: reasons.length > 0,
     reasons,
+    ...(best.decidedBy ? { decidedBy: best.decidedBy } : {}),
     comparer: { id: comparer.id, version: comparer.version },
   };
 };

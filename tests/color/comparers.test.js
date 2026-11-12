@@ -4,9 +4,9 @@ import { createComparer, listComparers, DEFAULT_COMPARER_ID } from '@/color/comp
 import { css32 } from '@/color/parentSets/css32'
 
 describe('comparers', () => {
-  it('registers ΔE₀₀ (default) and OKLab', () => {
+  it('registers ΔE₀₀ (default), OKLab and the judgement-aware comparer', () => {
     expect(DEFAULT_COMPARER_ID).toBe('deltaE2000')
-    expect(listComparers().map((c) => c.id).sort()).toEqual(['deltaE2000', 'oklab'])
+    expect(listComparers().map((c) => c.id).sort()).toEqual(['deltaE2000', 'deltaE2000+judgements', 'oklab'])
     expect(() => createComparer('nope', css32)).toThrow(/Unknown comparer/)
     expect(() => createComparer('deltaE2000', { parents: [] })).toThrow()
   })
