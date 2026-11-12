@@ -37,6 +37,15 @@ describe('rematchImage', () => {
     expect(rematchImages([legacyImage], css32)).toHaveLength(1)
   })
 
+  it('leaves a person\'s correction alone while the chosen parent is still in the set, and redoes it when it is gone', () => {
+    const corrected = { ...legacyImage, colors: [{ color: '#826644', percentage: 100, pantone: { confidence: 90 }, parent: { id: 'olive', name: 'Olive', hex: '#6E750E', distance: 20, confidence: 10, corrected: true } }] }
+    const kept = rematchImage(corrected, human32)
+    expect(kept.colors[0].parent).toMatchObject({ id: 'olive', corrected: true })
+    const elsewhere = rematchImage(corrected, css32) // css-32 has an Olive too, but a different colour: not the parent the person chose
+    expect(elsewhere.colors[0].parent.corrected).toBeUndefined()
+    expect(elsewhere.colors[0].parent.id).toBeTypeOf('string')
+  })
+
   it('recognises a legacy parent by the missing id', () => {
     expect(isLegacyParent({ name: 'Gray', hex: '#808080' })).toBe(true)
     expect(isLegacyParent({ id: 'gray', name: 'Gray' })).toBe(false)

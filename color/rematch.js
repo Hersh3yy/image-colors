@@ -4,9 +4,12 @@
 // without losing comparability — every result can be re-read under any version.
 import { createComparer, DEFAULT_COMPARER_ID } from './comparers/index.js';
 import { assignColor, assignmentToParentField, summarizeMatches, DEFAULT_PROBLEMATIC } from './assign.js';
+import { parentById } from './parentSet.js';
 
 /** True when the parent field was written before Parent Colour Sets had ids. */
 export const isLegacyParent = (parent) => Boolean(parent && parent.name && (parent.id === undefined || parent.id === null));
+
+const sameParent = (inSet, stored) => Boolean(inSet && stored?.hex && inSet.hex.toUpperCase() === String(stored.hex).toUpperCase());
 
 /**
  * @param {Object} image      a Processed Image: { colors: [{ color, percentage, pantone, parent }], metadata, ... }
@@ -18,6 +21,9 @@ export const isLegacyParent = (parent) => Boolean(parent && parent.name && (pare
 export const rematchImage = (image, parentSet, { comparerId = DEFAULT_COMPARER_ID, problematic = DEFAULT_PROBLEMATIC } = {}) => {
   const comparer = createComparer(comparerId, parentSet);
   const colors = (image.colors || []).map((c) => {
+    // A person's correction stands for as long as the parent they chose is
+    // still in the set, unchanged. Only the machine's own choices are redone.
+    if (c.parent?.corrected && sameParent(parentById(parentSet, c.parent.id), c.parent)) return { ...c };
     const assignment = assignColor(comparer, c.color, problematic);
     const next = { ...c, parent: assignmentToParentField(assignment) };
     if (!c.legacyParent && isLegacyParent(c.parent)) next.legacyParent = { ...c.parent };

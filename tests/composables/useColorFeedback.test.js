@@ -84,6 +84,19 @@ describe('useColorFeedback', () => {
     )
   })
 
+  it('a correction keeps the parent id and is marked as a person\'s decision', () => {
+    const images = { value: [{ name: 'img', colors: [{ color: '#826644', parent: { id: 'gray', name: 'Gray', hex: '#929591', alternatives: [{ parentId: 'gray' }, { parentId: 'brown' }], problematic: true, reasons: ['distance'] } }], metadata: { problematicMatches: [{ color: '#826644' }] } }] }
+    colorFeedback.updateCurrentColorMatch(
+      { originalColor: '#826644', correction: { parentId: 'brown', parentName: 'Brown', parentHex: '#653700' }, colorInfo: { distances: { deltaE: 16.4 } } },
+      { value: null }, { value: [] }, images, vi.fn()
+    )
+    const color = images.value[0].colors[0]
+    expect(color.parent).toMatchObject({ id: 'brown', name: 'Brown', hex: '#653700', corrected: true, problematic: false, reasons: [] })
+    expect(color.parent.alternatives).toHaveLength(2)
+    expect(color.originalParent.id).toBe('gray')
+    expect(images.value[0].metadata.problematicMatches).toEqual([])
+  })
+
   it('handles image selection', () => {
     const mockImage = {
       name: 'test-image.jpg',

@@ -102,12 +102,20 @@ export function useColorFeedback() {
       colorToUpdate.originalParent = { ...colorToUpdate.parent };
     }
     
-    // Update the parent color match with the user's correction
+    // Update the parent color match with the user's correction. It keeps the
+    // parent's stable id and is marked as a person's decision, so it is not
+    // listed for review again and a later re-match leaves it alone.
     colorToUpdate.parent = {
+      id: feedback.correction.parentId ?? null,
       name: feedback.correction.parentName,
       hex: feedback.correction.parentHex,
       distance: feedback.colorInfo?.distances?.deltaE || 0,
-      confidence: calculateConfidence(feedback.colorInfo?.distances?.deltaE || 0)
+      confidence: calculateConfidence(feedback.colorInfo?.distances?.deltaE || 0),
+      margin: null,
+      alternatives: colorToUpdate.parent?.alternatives || [],
+      problematic: false,
+      reasons: [],
+      corrected: true
     };
     
     console.log('Updated color data:', colorToUpdate);

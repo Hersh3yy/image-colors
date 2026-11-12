@@ -31,7 +31,7 @@
           <p class="text-sm opacity-75">{{ match.parent.hex }}</p>
           <p class="text-xs mt-1">
             ΔE₀₀ {{ (match.parent.distance ?? 0).toFixed(1) }} — {{ getConfidenceDescription(match.parent.distance) }}
-            <span v-if="typeof match.parent.margin === 'number' && isFinite(match.parent.margin)">
+            <span v-if="typeof match.parent.margin === 'number' && isFinite(match.parent.margin) && match.parent.margin >= 0">
               · runner-up {{ match.parent.margin.toFixed(1) }} ΔE behind
             </span>
           </p>
@@ -124,6 +124,8 @@
 <script setup>
 import { ref, computed } from 'vue';
 import { useColorUtils } from '@/composables/useColorUtils';
+import { useJudgements } from '@/composables/useJudgements';
+import { useParentColors } from '@/composables/useParentColors';
 import { hexToLab, deltaE2000, oklabDistance } from '@/color/space';
 
 const props = defineProps({
@@ -148,6 +150,8 @@ const quickFeedback = ref('');
 const userCorrection = ref({ parentHex: '', parentName: '', reason: '', notes: '' });
 
 const { getColorDescription, getConfidenceDescription } = useColorUtils();
+const { recordJudgement } = useJudgements();
+const { activeParentSet } = useParentColors();
 
 /** The active parent colours ranked by ΔE₀₀ to the colour under review. */
 const rankedParents = computed(() => {
@@ -207,6 +211,26 @@ const submitFeedback = () => {
     colorMatch: props.match,
     timestamp: Date.now(),
   };
+  // The correction is also a Judgement: kept on VAMS against the active set, so
+  // it counts when Comparers are measured against people.
+  try {
+    const set = activeParentSet.value;
+    recordJudgement({
+      hex: props.match.color,
+      chosen: { id: userCorrection.value.parentId, name: userCorrection.value.parentName, hex: userCorrection.value.parentHex },
+      suggested: props.match.parent,
+      parentSet: { id: set.id, version: set.version, name: set.name },
+      source: 'review',
+      context: {
+        reason: quickFeedback.value || null,
+        distance: props.match.parent?.distance ?? null,
+        margin: props.match.parent?.margin ?? null,
+        alternatives: (props.match.parent?.alternatives || []).map((a) => a.parentId),
+      },
+    });
+  } catch (error) {
+    console.warn('Correction applied, but not recorded as a judgement:', error.message);
+  }
   emit('save-match-preference', { originalColor: props.match.color, matchedColor: userCorrection.value.parentHex });
   emit('feedback-submitted', feedback);
   close();
