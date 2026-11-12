@@ -93,6 +93,7 @@ const main = async () => {
   console.log(`images: ${images.length}, without a Parent Colour Set: ${todo.length}${limit ? ` (limit ${limit})` : ''}`);
 
   const before = {}, after = {};
+  const failures = [];
   let changedTotal = 0, colourTotal = 0, done = 0;
   for (const img of limit ? todo.slice(0, limit) : todo) {
     const plan = planImageMigration(img.content || {}, set, rules);
@@ -103,15 +104,28 @@ const main = async () => {
       console.log(`  ${img.title}: ${plan.changed}/${plan.total} colours change parent, e.g. ` + plan.content.colors.slice(0, 3).map((c) => `${c.color} ${c.legacyParent?.name || '-'}→${c.parent.name} (${c.parent.distance.toFixed(1)})`).join(', '));
     }
     if (apply) {
-      await api(`/entries/${img.id}`, { method: 'PUT', body: JSON.stringify({ content: { ...plan.content, parent_colors: [setUuid] } }) });
+      // One rejected image must not stop the other 172: note it and go on.
+      try {
+        await api(`/entries/${img.id}`, { method: 'PUT', body: JSON.stringify({ content: { ...plan.content, parent_colors: [setUuid] } }) });
+      } catch (error) {
+        failures.push({ title: img.title, id: img.id, message: error.message });
+      }
       await sleep(1100); // the entries routes are throttled at 60/min
     }
     done++;
   }
   const top = (t) => Object.entries(t).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([n, v]) => `${n} ${(v / Math.max(1, done)).toFixed(1)}%`).join(', ');
-  console.log(`\n${done} images ${apply ? 'updated' : 'planned'}; ${changedTotal}/${colourTotal} colours change parent (${colourTotal ? Math.round((100 * changedTotal) / colourTotal) : 0}%)`);
+  console.log(`\n${done - failures.length} images ${apply ? 'updated' : 'planned'}; ${changedTotal}/${colourTotal} colours change parent (${colourTotal ? Math.round((100 * changedTotal) / colourTotal) : 0}%)`);
   console.log(`before (51 names): ${top(before)}`);
   console.log(`after  (${set.id}):  ${top(after)}`);
+  if (failures.length) {
+    console.log(`\n${failures.length} images were rejected by VAMS and are unchanged:`);
+    failures.slice(0, 10).forEach((f) => console.log(`  ${f.title} (${f.id}): ${f.message}`));
+    if (failures.some((f) => /source.image.url/i.test(f.message))) {
+      console.log('  Hint: images without a source URL need `processed-image.source_image_url` to be optional — re-run VAMS\'s ImageColorsSeeder, then this script again.');
+    }
+    process.exitCode = 1;
+  }
 };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
