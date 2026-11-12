@@ -24,7 +24,7 @@
     />
 
     <!-- Main Toolbar -->
-    <OrganismsMainToolbar @play="showPlay = true" />
+    <OrganismsMainToolbar @play="showPlay = true" @evaluate="showEvaluation = true" />
 
     <!-- Main Content -->
     <main class="container mx-auto px-4 py-8">
@@ -105,6 +105,13 @@
       @close="showPlay = false"
     />
 
+    <!-- Evaluation: do the comparers agree with the judgements people made? -->
+    <OrganismsEvaluationPanel
+      :is-visible="showEvaluation"
+      :images="currentImages"
+      @close="showEvaluation = false"
+    />
+
   </div>
 </template>
 
@@ -179,6 +186,7 @@ const colorFeedback = useColorFeedback();
 const headerRef = ref(null);
 const feedbackManagerRef = ref(null);
 const showPlay = ref(false);
+const showEvaluation = ref(false);
 
 /**
  * ===================================

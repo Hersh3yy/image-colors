@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { evaluateComparer, interRaterAgreement, compareComparers } from '@/color/evaluate'
+import { evaluateComparer, interRaterAgreement, compareComparers, buildEvaluationReport, margin95 } from '@/color/evaluate'
 import { createComparer } from '@/color/comparers'
 import { css32 } from '@/color/parentSets/css32'
 
@@ -44,5 +44,47 @@ describe('compareComparers', () => {
     expect(other.comparer.id).toBe('oklab')
     expect(other.n).toBe(5)
     expect(other.nearTieShare).toBeGreaterThanOrEqual(0)
+  })
+})
+
+describe('buildEvaluationReport', () => {
+  it('scores every registered comparer against the judgements of one set and holds the judgement-built one out', () => {
+    const judgements = [
+      { hex: '#FFFFFF', parentId: 'white', participant: 'a', source: 'play' },
+      { hex: '#000000', parentId: 'black', participant: 'a', source: 'play' },
+      { hex: '#FF0000', parentId: 'dark-red', participant: 'b', source: 'review' },
+    ]
+    const report = buildEvaluationReport({ parentSet: css32, judgements, hexes: ['#F5F5F5', '#1A2A6C'] })
+    expect(report).toMatchObject({ parentSet: { id: 'css-32', version: 0 }, judgementCount: 3, participants: 2, bySource: { play: 2, review: 1 } })
+    expect(report.rows.map((r) => r.id)).toEqual(['deltaE2000', 'oklab', 'deltaE2000+judgements'])
+    expect(report.rows[0]).toMatchObject({ baseline: true, heldOut: false, n: 3 })
+    expect(report.rows[0].agreement).toBeCloseTo(2 / 3, 3)
+    expect(report.rows[2]).toMatchObject({ baseline: false, heldOut: true, n: 3 })
+    expect(report.verdict).toEqual({ state: 'too-few', comparerId: null })
+    expect(report.confusions[0]).toMatchObject({ human: { id: 'dark-red' }, machine: { id: 'red' }, count: 1 })
+    expect(report.onScreen).toHaveLength(3)
+    expect(report.onScreen[0]).toMatchObject({ disagreementWithBaseline: 0, label: 'CIEDE2000 nearest prototype' })
+  })
+
+  it('with no judgements it still compares the comparers on the colours given, and says nothing about people', () => {
+    const report = buildEvaluationReport({ parentSet: css32, hexes: ['#808080'] })
+    expect(report.judgementCount).toBe(0)
+    expect(report.verdict.state).toBe('none')
+    expect(report.rows.every((r) => r.agreement === null)).toBe(true)
+    expect(report.confusions).toEqual([])
+    expect(report.onScreen).toHaveLength(3)
+  })
+
+  it('names a comparer only when it is ahead of the baseline by more than the noise', () => {
+    // 40 near-white colours that people call Silver although CIEDE2000 says White,
+    // each judged once: the judgement-built comparer learns it, the baseline cannot.
+    const judgements = Array.from({ length: 40 }, (_, i) => ({ hex: `#E${(i % 4).toString(16)}E${(i % 8).toString(16)}E${(i % 5).toString(16)}`, parentId: 'silver', participant: 'a', source: 'play' }))
+    const report = buildEvaluationReport({ parentSet: css32, judgements })
+    const base = report.rows.find((r) => r.baseline)
+    const learned = report.rows.find((r) => r.heldOut)
+    expect(learned.agreement).toBeGreaterThan(base.agreement)
+    expect(report.verdict).toEqual({ state: 'ahead', comparerId: 'deltaE2000+judgements' })
+    expect(margin95(0.5, 100)).toBeCloseTo(0.098, 3)
+    expect(margin95(null, 0)).toBeNull()
   })
 })

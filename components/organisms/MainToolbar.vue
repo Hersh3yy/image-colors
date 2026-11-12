@@ -5,6 +5,7 @@
   - Application title
   - About button
   - Sort colours (play mode: collects judgements)
+  - Evaluation (do the comparers agree with people?)
 -->
 
 <template>
@@ -28,10 +29,17 @@
       >
         Sort colours
       </button>
+      <button
+        @click="$emit('evaluate')"
+        class="px-3 py-1 bg-gray-600 text-white text-sm rounded hover:bg-gray-500"
+        title="Do the comparers agree with people? Reads every judgement made against the active parent colours"
+      >
+        Evaluation
+      </button>
     </div>
   </div>
 </template>
 
 <script setup>
-defineEmits(['play']);
+defineEmits(['play', 'evaluate']);
 </script> 
