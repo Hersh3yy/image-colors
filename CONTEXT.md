@@ -39,8 +39,20 @@ The share of a Processed Image's visible pixels a Color accounts for. Percentage
 _Avoid_: weight, coverage, share
 
 **Parent Color**:
-One of a small, fixed list of named anchor colours every Color is assigned to. The list is editable and, from now on, versioned.
+One of a small list of named anchor colours every Color is assigned to. Each has a stable id; the list it belongs to is a Parent Colour Set.
 _Avoid_: color family, category, colour group, anchor
+
+**Parent Colour Set**:
+A versioned list of Parent Colors (built in, saved on VAMS, derived from paintings, or an unsaved draft). Every result records which set and version it was matched against, and can be re-matched against another from its stored colours.
+_Avoid_: palette, family set, colour list
+
+**Comparer**:
+The swappable algorithm that ranks the Parent Colors of a set for one Color (CIEDE2000, OKLab, CIEDE2000 + judgements). Chosen in the Analysis Settings; a new one becomes the default only when the Evaluation says so.
+_Avoid_: matcher, model, strategy, distance method
+
+**Assignment**:
+What a Comparer says about one Color: the best Parent Color, its Distance, the margin to the runner-up, and the top three alternatives.
+_Avoid_: match result, classification
 
 **Pantone Match**:
 The nearest named colour from the reference list shipped with the app. For naming only, never for grouping. (The list needs a recorded source and licence before it goes near a museum.)
@@ -60,16 +72,20 @@ _Avoid_: weak match, low-confidence match, bad match
 
 ### Learning from people
 
-**Feedback**:
-A person's statement that a Color belongs to a different Parent Color (or Pantone Match) than the app chose. The only raw material any learning can use.
-_Avoid_: correction, training example, vote
+**Judgement** (in the UI: a correction, or an answer in play mode):
+A person's statement that a Color belongs to a Parent Color, recorded against a Parent Colour Set version, with who said it and what the Comparer had suggested. Stored on VAMS. The only raw material any learning or evaluation can use. (Earlier docs call this *Feedback*.)
+_Avoid_: training example, vote, label
 
-**Play Mode**:
-A quick sequence of random colours shown to a person to gather Feedback.
+**Play Mode** ("Sort this colour"):
+One Color from the images on screen (near-ties first), its top three Parent Colors in an order that hides the Comparer's pick, one key. Every answer is a Judgement.
 _Avoid_: calibration, game, training mode
 
+**Evaluation**:
+How often each Comparer gives the Parent Color a person gave, measured on the Judgements made against one Parent Colour Set version, with its noise margin and the rate at which people agree with each other.
+_Avoid_: accuracy, training stats, knowledge base
+
 **Knowledge Base**:
-Everything learned from Feedback, versioned, applied on top of the mathematical Match to re-rank near ties. It never replaces the Distance.
+The Judgements, applied on top of the mathematical Assignment to settle near ties (the "CIEDE2000 + judgements" Comparer). It never replaces the Distance.
 _Avoid_: hybrid matcher, ML model, neural network, enhanced matcher (implementation names)
 
 ### One word, two meanings — to resolve in code

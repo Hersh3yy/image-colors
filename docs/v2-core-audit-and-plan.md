@@ -191,12 +191,19 @@ A preset records the set version it was matched against; the Overall Analysis of
 |---|---|---|
 | **1. Core module + harness** (no UI change) — *landed 2026-10-30* | `color/` with `space`, `parentSet` (stable ids), comparers `deltaE2000` + `oklab`, `assign`, `evaluate`; `extract` moved in; Facade kept so the UI does not notice. Delete C1/C9 (≈ 8 600 lines, both TensorFlow packages, seven function folders, six modals). Fix C5 and C7. `npm run eval` runs the harness against a fixture built from the corpus dump. Tests for every module | 2–3 |
 | **2. Versioned parent sets on VAMS** (V6b) — *landed 2026-10-30, except the live migration run* | `parent-colors` entries with `id` per parent; version 1 = human-32; stamp every processed image; migrate the 173 images by re-matching stored hexes (old assignment kept as `legacyParent`); re-match from the Parent Colors tab; `deriveParentSet` + derive-from-the-images-on-screen, named from the survey | 2 |
-| **3. Judgements + Play v2 + evaluation page** | VAMS `judgement` type; the one-screen play mode; review queue driven by margin; evaluation page; `exemplarKnn` + `withJudgements` comparers — shipped only if the harness beats `deltaE2000` on held-out Judgements | 3 |
+| **3. Judgements + Play v2 + evaluation page** — *landed 2026-11-12 against a local VAMS* | VAMS `judgement` type; the one-screen play mode; the review list driven by distance and margin; the Evaluation panel; a `deltaE2000+judgements` comparer (near-ties settled by nearby judgements) registered but not the default — it becomes one only if the held-out agreement beats `deltaE2000`. The separate `exemplarKnn` was folded into it: the judgements are the exemplars | 3 |
 | **4. Naming-model comparer** | `naming.js` from the survey model (c3 or re-derived from the raw dump), mapped onto the active set; same ship rule | 2 |
 | **5. Extraction (V5)** | OKLab clustering option, colour-managed decode (`createImageBitmap` colour-space options, ICC), Web Worker, k heuristics; the harness answers "does it change assignments?" | 2 |
 | Workshop | Benjamin's set, with the derived set as the conversation starter; freeze as version 2 | 1 session |
 
 Phase 1 needs no UI change and no VAMS change; it is the fork point for everything else. Phases 2 and 3 touch VAMS types (one seeder change each).
+
+### What running it for real added (2026-11-12)
+
+- 27 of 173 stored images have no source URL; VAMS required the field, so their updates were rejected. Seeder fix + all-or-nothing saves + a migration that continues.
+- The stored-state / server-rendering class of bug (settings reset on every load) and the settings feedback loop were both older than the rework and only showed up by clicking through it.
+- A fast play session sits close to VAMS's 60 requests/min: judgements queue in the browser and retry, which is also what makes play mode safe offline.
+- With zero judgements the three comparers already differ on real paintings: OKLab disagrees with CIEDE2000 on 39 % of the colours of one preset. Which is right is exactly what the judgements are for.
 
 ### Risks and open points
 

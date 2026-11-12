@@ -10,11 +10,11 @@
 
 **What it is** · A Nuxt app that reads a painting, extracts its dominant colours, matches each to a parent colour and a Pantone reference, and saves sets of analysed images as presets. Client: the artist Benjamin Gijzel. Long-term goal: which colours evoke which moods in museum paintings.
 **Stack** · Nuxt 3 · Vue 3 · Tailwind · Netlify Functions · DO Spaces · chroma-js + ml-kmeans
-**Status** · 🟢 v2 arc — Track A done; VAMS read+write wired (`CMS_SOURCE=vams`), 22 presets migrated; **core audit + v2 plan written, Phase 1 and Phase 2 landed 2026-10-30** (`docs/v2-core-audit-and-plan.md`; 14 commits on branch `V2`: `color/` module, Comparers, stable parent ids, ΔE limits, learning stacks gone, `npm run eval`, Parent Colour Set versions on VAMS with load / save / derive / re-match). Left in Phase 2: run `scripts/migrate-parent-sets.mjs` against prod (needs `VAMS_API_KEY`). Next: Phase 3 (Judgements + Play v2).
+**Status** · 🟢 v2 arc — Track A done; VAMS read+write wired (`CMS_SOURCE=vams`), 22 presets migrated; **core rework Phases 1–3 on branch `V2`** (30 commits, plan in `docs/v2-core-audit-and-plan.md`): `color/` module, three swappable Comparers (a setting), versioned Parent Colour Sets on VAMS, Judgements from corrections and play mode, an Evaluation panel. Runs end to end against a **local VAMS** (`scripts/local-vams/setup.php`); the parent-set migration has run there, not yet on prod. Waiting on Hiren: prod `VAMS_API_KEY`, the VAMS seeder change (uncommitted in `~/Code/VAMS`), push. Next: collect judgements (Benjamin), Phase 4 naming-model Comparer, Phase 5 extraction.
 **Repo** · GitHub `Hersh3yy/image-colors` · **core rework on `V2`** (branched from `image-colors-v2` on 2026-10-30; rule: every commit functional on its own, one clear sentence each). `image-colors-v2` stays the VAMS-cutover base (tracks origin; merges to `main` when sure). VAMS side is already on VAMS `main`.
 **Hosting** · Netlify · files on the `bengijzel` DO Spaces bucket · content on VAMS (prod DB; VAMS write routes await deploy)
 **ClickUp** · list `901507464634`
-**Last assessed** · 2026-10-30
+**Last assessed** · 2026-11-12
 
 ---
 
@@ -22,11 +22,24 @@
 
 ```bash
 npm install
-npx vitest run     # tests (green, 63)
-npx nuxt build     # build (green)
-npm run dev        # local dev
+npx vitest run     # tests (green, 128)
+npx nuxt build     # build (green) — NOT while the dev server is up: it wipes .nuxt and kills netlify dev
+npm run dev        # UI only (the functions 404: no presets, no judgements)
 npm run eval       # harness: Comparers on the corpus dump, Judgements, derive a Parent Colour Set (see scripts/eval.mjs)
 ```
+
+**Everything local, no production key (since 2026-11-12):**
+```bash
+# 1. VAMS on this machine (docker postgres up; host PHP). Launch config `vams-local` does exactly this on :8787.
+cd ~/Code/VAMS && DB_HOST=127.0.0.1 php artisan db:seed --class=ImageColorsSeeder > /dev/null   # entry types incl. judgement (it prints a key: keep it out of logs)
+IMAGE_COLORS_ENV=~/Code/image-colors/.env DB_HOST=127.0.0.1 php artisan tinker --execute 'include "'$HOME'/Code/image-colors/scripts/local-vams/setup.php";'   # local dev user + key -> .env
+DB_HOST=127.0.0.1 php artisan strapi:import-image-colors --user=image-colors-dev@vams.test | tail -1                                                       # its own copy of the 22 presets
+# 2. the app with its functions (launch config `image-colors-netlify`, :8899), then open http://localhost:8899/?access=local-dev
+npx netlify-cli dev --offline --no-open --port 8899 --target-port 3001 --command 'npx nuxt dev --port 3001'
+# 3. stamp the stored images with a Parent Colour Set (dry run first)
+node --env-file=.env scripts/migrate-parent-sets.mjs && node --env-file=.env scripts/migrate-parent-sets.mjs --apply
+```
+The local dev user (`image-colors-dev@vams.test`) owns its own copy of the data; Itamar's local entries are untouched. Uploading a *new* image still needs the Spaces keys (`MY_AWS_*`).
 
 **Pick up on another machine (v2):**
 ```bash
@@ -52,7 +65,10 @@ Full detail in `docs/image-colors-atlas.html` and `docs/audit-*.md`.
 | open | "Color family" means two things (HSL hue bands vs matcher parent colours) | `components/molecules/ColorFamily*.vue` |
 | closed | ML/feedback stack (3 dead attempts) removed on `V2` 2026-10-30; the correction modal stays, Play v2 comes with Judgements (plan Phase 3) | `docs/v2-core-audit-and-plan.md` §2 |
 | future | Pantone list has no recorded source/licence — needed before museum use | `assets/processed_colors.json` |
-| housekeeping | Two untracked files sit in the tree: `deno.lock` (written by netlify-cli dev, not in `.gitignore`) and `docs/v2-analysis-kickoff.md` (uncommitted, names the superseded `v2-analysis-renewal` branch). Neither was ever tracked; leave, ignore, or commit the doc | repo root · `docs/` |
+| open | 27 of the 173 stored images have no source URL; VAMS had the field `required`, so every API update of them (app save, migration) was rejected. Fixed in the VAMS seeder (`required => false`) — **uncommitted in `~/Code/VAMS`, must be seeded on prod before the migration runs there** | `VAMS/database/seeders/ImageColorsSeeder.php` |
+| open | Server rendering buys this app nothing (it is a token-gated SPA) and caused two bugs here (stored state reset on load; hydration mismatch still logged for the parent-colour strip). Candidate: `ssr: false` — Hiren's call, it changes the Netlify output | `nuxt.config.ts` |
+| open | VAMS throttles entries at 60 requests/min per key: a fast play session or a 13-image save sits close to it. Judgements queue and retry; raising the limit on the VAMS routes is still wanted (cutover plan step 1) | `VAMS/routes/api.php` |
+| closed | `deno.lock` / `.netlify` are now ignored | `.gitignore` |
 
 ## Guide
 
@@ -153,7 +169,16 @@ v2 sequence, in Hiren's order (2026-10-01). Each a sitting or two; research befo
 - [ ] V6: persist "matching to other colours" — parent-colour + Pantone matches saved with each processed image in the preset (VAMS `processed-image.colors` already carries `parent`/`pantone`; make sure the app round-trips it) <!-- id:v6 cu:123kjkdm9m0 -->
 - [x] V6b (done 2026-10-30 as Core v2 Phase 2): parent colours are versioned Parent Colour Sets — `parent-colors` entries via `netlify/functions/parent-sets`, the working list carries its source, every new result is stamped with the set id, images can be re-matched against any version from their stored hexes. Left: run the migration that stamps the 173 existing images <!-- id:v6b cu:123kjkdm9m2 -->
 - [ ] V7: research only — updating the colour-matching model, play mode, feedback loop; decide after reading, no build <!-- id:v7 cu:123kjkdm9m3 -->
-- [ ] **Core v2** (plan: `docs/v2-core-audit-and-plan.md` §5, branch `V2`): Phase 1 `color/` module — Parent Colour Sets with stable ids, Comparers (Strategy: ΔE₀₀, OKLab, later exemplar-kNN and naming model), Assignment with margin, evaluation harness, delete the learning stacks · Phase 2 versioned Parent Colour Sets on VAMS (= V6b) · Phase 3 Judgements + Play v2 + evaluation page · Phase 4 naming-model Comparer · Phase 5 extraction (= V5). V7's question is answered by the plan's §3
+- [ ] **Core v2** (plan: `docs/v2-core-audit-and-plan.md` §5, branch `V2`) — where it stands on 2026-11-12:
+  - [x] Phase 1 `color/` module: Parent Colour Sets with stable ids, Comparers (Strategy), Assignment with margin, evaluation harness, learning stacks deleted
+  - [x] Phase 2 versioned Parent Colour Sets on VAMS (= V6b); migration run on local VAMS (173/173 stamped, 51 names → 32) — **prod run pending** (key + seeder)
+  - [x] Phase 3 Judgements on VAMS (corrections + play mode "Sort this colour"), Evaluation panel, the judgement-aware Comparer, Comparer as a setting
+  - [ ] **Collect judgements** — nothing is learned until people play: ~30 for a first read, a few hundred for a reliable one, two people on the same colours for the ceiling. Then let the Evaluation decide the default Comparer
+  - [ ] Go live: VAMS seeder on prod (judgement type, optional source URL) → migration `--apply` on prod → push `V2` → Netlify env (`CMS_SOURCE=vams`, key, tokens) → smoke test. Folds into the cutover plan (`docs/vams-cutover-plan.md`), whose gateway hardening is done on `V2`
+  - [ ] Phase 4 naming-model Comparer (Heer & Stone / xkcd survey): P(name | colour) mapped onto the active set; ships only if the Evaluation beats CIEDE2000
+  - [ ] Phase 5 extraction (= V5): OKLab clustering option, colour-managed decode, Web Worker; the harness answers "does it change assignments?"
+  - [ ] Workshop with Benjamin: derive a set from his presets, rename, freeze as his version 2
+  - V7's question is answered by the plan's §3
 
 ## Roadmap — far future
 
@@ -167,6 +192,14 @@ v2 sequence, in Hiren's order (2026-10-01). Each a sitting or two; research befo
 ---
 
 ## Diary
+
+### 2026-11-12 — local VAMS, the migration for real, Phase 3
+- No production key to hand, so everything now runs locally: VAMS served from the working tree on :8787 (launch config `vams-local`), a dedicated local user `image-colors-dev@vams.test` with its own key and its own copy of the 22 presets / 173 images (`scripts/local-vams/setup.php` writes `.env`; the key is never printed), the app with its functions on :8899 (`image-colors-netlify`).
+- **Running the migration against a real VAMS found what the dry runs could not:** 27 images have no source URL and VAMS rejected their update (`source_image_url` was `required`). The same would have broken saving such a preset from the app. Seeder now makes it optional (VAMS working tree, uncommitted), the gateway's saves are all-or-nothing (a rejected image rolls back what was created), the migration carries on past a rejected image. Result locally: 173/173 stamped with human-32 v1, 51 parent names → 32, every colour keeps its `legacyParent`, 731 colours flagged for review; a second run is a no-op.
+- **Phase 3 landed (16 commits, 30 on `V2`):** VAMS `judgement` entry type + `judgements` function; `useJudgements` (a localStorage queue that only lets go when VAMS confirms); corrections are recorded as Judgements, keep the parent id and survive a re-match; play mode "Sort this colour" (near-ties first, tile order hides the machine's pick, keys 1–3/N/S/Esc); a third Comparer, `deltaE2000+judgements`, that settles near-ties by nearby judgements and never overrides the Distance; the Evaluation panel (agreement per Comparer with an Agresti–Coull margin, held-out for the judgement-built one, inter-rater ceiling, top confusions, comparers on the images on screen); the Comparer as a setting.
+- **Bugs found by actually using it, all older than this session:** the toolbar had been hidden under the header since the atomic refactor, so its buttons (and the old play/train/knowledge ones) could never be clicked — the two actions now sit in the header and `MainToolbar` is gone; state initialised from localStorage inside `useState` came back as the server's default on every load, so analysis settings had not survived a reload since 2026-10-01 (`useStoredState` fixes the class); the settings emit/re-apply plumbing looped until Vue aborted with "Maximum recursive updates exceeded" (removed — one shared state needs no plumbing); a malformed SVG path logged an error per table row; two timers fired after teardown and made the suite flaky under load.
+- Browser-checked against local VAMS: 22 presets load; the saved human-32 version is offered and loaded; "10 Best" shows human-32 parents and 3–7 flagged colours per image with reasons; play mode recorded answers that reached VAMS (and, when I killed the functions server by running a build, waited in the queue and went out after a reload); the Evaluation read them back; a correction changed its row and was stored; switching the Comparer to OKLab and re-matching changed 12 of 40 rows and switching back restored them. The smoke-test judgements were deleted again: local VAMS holds 0.
+- Not done: nothing pushed; prod untouched; VAMS seeder change uncommitted in `~/Code/VAMS` (pushing VAMS `main` deploys); no real judgements exist yet, so the Evaluation has nothing to say about which Comparer is better.
 
 ### 2026-10-30 — core audit + v2 plan; branch `V2`
 - Read the whole colour core, the three learning stacks and the play/train/feedback UI; measured the 32 parent colours against the 2 310 reference colours, the xkcd colour survey (CC0) and the 173 analysed paintings on prod VAMS (read-only). Findings, design and phases in `docs/v2-core-audit-and-plan.md`; scripts in `docs/experiments/` (the corpus dump stays out of git).
