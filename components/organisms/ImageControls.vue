@@ -1,6 +1,8 @@
 <template>
+  <!-- One level below the full-screen windows (screenshot, correction, Training),
+       so the panel never sits on top of them or in a screenshot. -->
   <div
-    class="fixed bottom-4 right-4 md:w-96 w-[90vw] bg-white rounded-lg shadow-lg z-50 flex flex-col max-h-[80vh]"
+    class="fixed bottom-4 right-4 md:w-96 w-[90vw] bg-white rounded-lg shadow-lg z-40 flex flex-col max-h-[80vh]"
     :class="{ 'md:w-[800px]': isExpanded }"
     v-if="!isHidden"
   >
@@ -514,7 +516,7 @@
   <!-- Minimal Show Button -->
   <div
     v-else
-    class="fixed bottom-4 right-4 bg-white rounded-lg shadow-lg z-50 p-2"
+    class="fixed bottom-4 right-4 bg-white rounded-lg shadow-lg z-40 p-2"
   >
     <button
       @click="isHidden = false"
