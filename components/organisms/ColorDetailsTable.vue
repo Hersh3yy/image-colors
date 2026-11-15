@@ -4,7 +4,7 @@
       <h4 class="font-medium text-gray-700">Color Details</h4>
       <MoleculesInfoTooltip 
         width="xl"
-        content="Detailed breakdown of each detected color with its closest matches. Analysis uses LAB color space and DELTA_E distance calculation. Delta (Δ) values represent color distance - lower values mean closer/better matches. Grayscale colors (low saturation) are detected automatically and categorized as blacks, whites, or grays based on lightness values."
+        content="Detailed breakdown of each detected color with its closest matches. Analysis uses LAB color space and DELTA_E distance calculation. Delta (Δ) values represent color distance - lower values mean closer/better matches."
       />
     </div>
     <div class="overflow-x-auto rounded-lg border">
@@ -131,9 +131,6 @@
                 <span class="text-sm parent-distance" :class="getDistanceClass(color.parent.distance)">
                   {{ color.parent.distance?.toFixed(1) || 'N/A' }} Δ
                 </span>
-              </div>
-              <div v-if="isGrayscale(color.color)" class="text-xs text-gray-500 mt-1">
-                Detected as grayscale
               </div>
             </td>
             
@@ -275,20 +272,6 @@ const getDistanceClass = (distance) => {
   if (distance < 10) return 'text-yellow-600';
   if (distance < 20) return 'text-orange-500';
   return 'text-red-500';
-};
-
-/**
- * Check if a color is grayscale (very low saturation)
- */
-const isGrayscale = (hexColor) => {
-  try {
-    const color = chroma(hexColor);
-    const [h, s, l] = color.hsl();
-    // If saturation is very low, it's effectively grayscale
-    return isNaN(s) || s < 0.08;
-  } catch (e) {
-    return false;
-  }
 };
 
 /**

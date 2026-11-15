@@ -24,6 +24,26 @@ export const nearestSurveyName = (hex) => {
 
 const titleCase = (s) => s.replace(/\b[a-z]/g, (m) => m.toUpperCase());
 
+const nameCache = new Map();
+
+/**
+ * What people call a colour, e.g. "dusty blue", "dark taupe" — the one
+ * descriptive name the app shows for an extracted colour. Memoised: tables
+ * and sorts ask for the same few colours many times.
+ */
+export const colorName = (hex) => {
+  if (!hex) return 'colour';
+  const key = String(hex).toUpperCase();
+  if (!nameCache.has(key)) {
+    try {
+      nameCache.set(key, nearestSurveyName(key).name);
+    } catch {
+      nameCache.set(key, 'colour');
+    }
+  }
+  return nameCache.get(key);
+};
+
 /**
  * A namer for deriveParentSet: title-cased survey names, made unique within one
  * set ("Dark Brown", "Dark Brown 2") so two nearby centres never share a name.

@@ -57,8 +57,8 @@
               </div>
             </div>
 
-            <!-- Color Family Breakdown (Compact) -->
-            <MoleculesColorFamilyCompact :colors="image.colors" />
+            <!-- Colours by parent colour (compact) -->
+            <MoleculesParentColorGroups :colors="image.colors" compact />
           </div>
 
           <!-- Center: Dominant Chart (Now takes 4 columns) -->

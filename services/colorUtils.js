@@ -31,18 +31,21 @@ export const groupColors = (image) => {
   let colorGroups = [];
 
   for (let color of image.colors) {
-    let parent = color.parent.name || "Undefined Colors";
+    let parent = color.parent?.name || "Undefined Colors";
+    // Same parent = same stable id; the name is the fallback for pre-v2 results.
+    const key = color.parent?.id || parent;
 
-    let group = colorGroups.find((g) => g.colorGroup === parent);
+    let group = colorGroups.find((g) => g.key === key);
     if (group) {
       group.colors.push(color);
       group.totalPercentage += color.percentage;
     } else {
       colorGroups.push({
+        key,
         colorGroup: parent,
         colors: [color],
         totalPercentage: color.percentage,
-        hexColor: color.parent.hex || color.color,
+        hexColor: color.parent?.hex || color.color,
       });
     }
   }

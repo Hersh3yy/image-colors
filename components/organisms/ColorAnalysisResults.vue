@@ -14,10 +14,10 @@
         <MoleculesColorPercentages :colors="image.colors" />
       </div>
 
-      <!-- Artist-friendly color breakdown -->
+      <!-- The image's colours grouped by parent colour (same groups as the chart) -->
       <div class="mb-6">
-        <OrganismsColorFamilyBreakdown 
-          :colors="image.colors" 
+        <MoleculesParentColorGroups
+          :colors="image.colors"
           @feedback="$emit('feedback', $event)"
         />
       </div>

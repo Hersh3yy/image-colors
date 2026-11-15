@@ -17,7 +17,7 @@
             <p class="mt-1">This section shows combined color data from all selected images:</p>
             <ul class="list-disc pl-4 mt-1">
               <li>The doughnut chart displays aggregated color distribution</li>
-              <li>Bar charts show percentages of each color family</li>
+              <li>Bar charts show percentages of each parent colour</li>
               <li>Colors are grouped by parent color categories</li>
               <li>Percentages are calculated by weighting each image equally</li>
             </ul>

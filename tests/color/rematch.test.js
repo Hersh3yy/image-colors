@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { rematchImage, rematchImages, isLegacyParent } from '@/color/rematch'
-import { nearestSurveyName, createSurveyNamer } from '@/color/names'
+import { nearestSurveyName, createSurveyNamer, colorName } from '@/color/names'
 import { deriveParentSet } from '@/color/parentSet'
 import { human32 } from '@/color/parentSets/human32'
 import { css32 } from '@/color/parentSets/css32'
@@ -62,6 +62,13 @@ describe('survey names', () => {
   it('names a colour from the survey', () => {
     expect(nearestSurveyName('#FFFFFF').name).toBe('white')
     expect(nearestSurveyName('#000000').distance).toBe(0)
+  })
+
+  it('colorName gives the survey name for a colour, the same every time', () => {
+    expect(colorName('#ffffff')).toBe('white')
+    expect(colorName('#FFFFFF')).toBe('white')
+    expect(colorName('#5A98C2')).toBe(nearestSurveyName('#5A98C2').name)
+    expect(colorName(null)).toBe('colour')
   })
 
   it('a namer gives title-cased, unique names within one derived set', () => {

@@ -90,7 +90,7 @@ _Avoid_: hybrid matcher, ML model, neural network, enhanced matcher (implementat
 
 ### One word, two meanings — to resolve in code
 
-- **"Color family"** is used for two things: the HSL hue bands in `ColorFamilyBreakdown.vue` / `ColorFamilyCompact.vue`, and (in the READMEs) the matcher's parent colours. Reserve **Parent Color** for the matcher; rename the HSL grouping **Hue Group** or drop it.
+- ~~**"Color family"**~~ resolved on v1 (2026-11-15): the HSL hue bands are gone; colours are grouped only by Parent Color, and named only by the colour survey (`color/names.js`).
 - **`calculateConfidence`** exists in `services/colorUtils.js` (0–100 score) and `composables/useColorUtils.js` (raw CIE76 distance). One name, one meaning: the services version is Confidence; the composable's is Distance.
 
 ### Planned (research goal — not yet in the product)

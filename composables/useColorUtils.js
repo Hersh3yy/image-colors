@@ -1,12 +1,13 @@
 /**
  * useColorUtils.js — presentation helpers for colours
  *
- * CSS classes for a confidence or a distance, human-readable colour
- * descriptions, and a colour-space breakdown for tooltips. Matching itself
+ * CSS classes for a confidence or a distance, colour names (from the
+ * colour survey), and a colour-space breakdown for tooltips. Matching itself
  * lives in color/ (Comparers, Assignment); nothing here ranks or matches.
  */
 
 import chroma from 'chroma-js';
+import { colorName } from '@/color/names';
 
 export function useColorUtils() {
   /**
@@ -69,60 +70,12 @@ export function useColorUtils() {
   };
 
   /**
-   * Get user-friendly color description based on HSL values
+   * What people call a colour ("dusty blue", "dark taupe"), from the xkcd
+   * colour survey. One naming source for the whole app (color/names.js).
    * @param {string} hexColor - Hex color code
-   * @returns {string} Human-readable color description
+   * @returns {string} Human-readable colour name
    */
-  const getColorDescription = (hexColor) => {
-    if (!hexColor) return 'color';
-
-    try {
-      const color = chroma(hexColor);
-      const [h, s, l] = color.hsl();
-
-      const hue = isNaN(h) ? 0 : h;
-      const saturation = isNaN(s) ? 0 : s;
-      const lightness = isNaN(l) ? 0 : l;
-
-      let lightnessDesc = '';
-      if (lightness < 0.15) lightnessDesc = 'very dark';
-      else if (lightness < 0.35) lightnessDesc = 'dark';
-      else if (lightness > 0.85) lightnessDesc = 'very light';
-      else if (lightness > 0.65) lightnessDesc = 'light';
-      else lightnessDesc = 'medium';
-
-      let saturationDesc = '';
-      if (saturation < 0.1) saturationDesc = 'neutral';
-      else if (saturation < 0.3) saturationDesc = 'muted';
-      else if (saturation > 0.8) saturationDesc = 'vibrant';
-      else if (saturation > 0.5) saturationDesc = 'rich';
-      else saturationDesc = '';
-
-      let hueDesc = '';
-      if (saturation < 0.1) {
-        if (lightness < 0.15) hueDesc = 'black';
-        else if (lightness > 0.85) hueDesc = 'white';
-        else hueDesc = 'gray';
-      } else if (hue >= 350 || hue < 10) hueDesc = 'red';
-      else if (hue >= 10 && hue < 45) {
-        if (lightness < 0.4 && saturation < 0.6) hueDesc = 'brown';
-        else hueDesc = 'orange';
-      }
-      else if (hue >= 45 && hue < 70) hueDesc = 'yellow';
-      else if (hue >= 70 && hue < 160) hueDesc = 'green';
-      else if (hue >= 160 && hue < 190) hueDesc = 'teal';
-      else if (hue >= 190 && hue < 250) hueDesc = 'blue';
-      else if (hue >= 250 && hue < 290) hueDesc = 'purple';
-      else if (hue >= 290 && hue < 320) hueDesc = 'violet';
-      else if (hue >= 320 && hue < 350) hueDesc = 'pink';
-
-      const parts = [lightnessDesc, saturationDesc, hueDesc].filter(part => part);
-      return parts.join(' ');
-    } catch (error) {
-      console.error('Error generating color description:', error);
-      return 'color';
-    }
-  };
+  const getColorDescription = (hexColor) => colorName(hexColor);
 
   /**
    * Get human-readable description of a distance (lower is better)

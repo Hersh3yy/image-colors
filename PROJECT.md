@@ -62,7 +62,7 @@ Full detail in `docs/image-colors-atlas.html` and `docs/audit-*.md`.
 | Sev | Issue | Where |
 |---|---|---|
 | closed | Two `calculateConfidence` (score vs distance) — one curve in `color/confidence.js` since V2 Phase 1 | `color/confidence.js` |
-| open | "Color family" means two things (HSL hue bands vs matcher parent colours) | `components/molecules/ColorFamily*.vue` |
+| closed (v1) | "Color family" meant two things: the HSL hue bands are gone; one grouping (parent colour) and one name source (colour survey) | `components/molecules/ParentColorGroups.vue` |
 | closed | ML/feedback stack (3 dead attempts) removed on `V2` 2026-10-30; the correction modal stays, Play v2 comes with Judgements (plan Phase 3) | `docs/v2-core-audit-and-plan.md` §2 |
 | future | Pantone list has no recorded source/licence — needed before museum use | `assets/processed_colors.json` |
 | open | 27 of the 173 stored images have no source URL; VAMS had the field `required`, so every API update of them (app save, migration) was rejected. Fixed in the VAMS seeder (`required => false`) — **uncommitted in `~/Code/VAMS`, must be seeded on prod before the migration runs there** | `VAMS/database/seeders/ImageColorsSeeder.php` |
