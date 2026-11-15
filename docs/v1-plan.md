@@ -45,13 +45,13 @@ The live site (coloranalyzer.art, `main`) was walked through read-only first. Th
 | Save Changes | Strapi | Works: preset updated, image count unchanged (173) |
 | Save as New, then Delete Preset | Strapi | Both work; back to 22 presets / 173 images |
 | Reanalyze | Icon-only button | Works, now labelled |
-| Screenshot board | Works; the controls panel covers it | Works; nothing covers it; Download labelled |
+| Screenshot board | Works; the controls panel covers it | Works; nothing covers it; Download labelled and produces the board as a PNG |
 | Zoom image, enlarge chart | Works | Works |
 | Parent colours: edit, JSON editor, reset | Works (editing a default corrupted the list) | Works; plus saved versions, derive, re-match |
 | Settings and reset | Works | Works; "Learn from my corrections" switch |
 | Training | none | Shows corrections and whether learning helps |
 | Upload a new image and analyse | Works | Analysis works |
-| Save a new upload as a preset | Works | **Could not be tested**: this Mac has no Spaces keys, so the upload answers 500 ("Resolved credential object is not valid"). The app now says so in one clear line |
+| Save a new upload as a preset | Works | Works with real Spaces keys: the image lands in the bucket under a clean name, is public and served as `image/png`, and the preset is created. Without keys, the app says so in one clear line |
 | Log out | none | Works |
 
 Found and fixed during the pass. The first two are also wrong on the live site today:
@@ -60,13 +60,13 @@ Found and fixed during the pass. The first two are also wrong on the live site t
 - a failed save gave a doubled, unclear message and retried refusals;
 - the presets did not load right after logging in.
 
+The upload and Download were tested once the Spaces keys were in the local `.env`. The test preset was deleted in the app, and the test image was removed from the bucket. The same test showed that images matched against a built-in parent set did not record which set was used; that is fixed too.
+
 Not covered locally:
-- uploading to Spaces, which needs the keys;
-- the Download file of the screenshot, which I did not click;
 - the real production data (local VAMS holds a copy of it);
 - the Netlify production settings.
 
-The first live deploy should check exactly these: one new upload saved as a preset, and one Download.
+The first live deploy should check one login, one preset load, and one save.
 
 ## Left for v1
 
