@@ -28,8 +28,6 @@ const resizeImage = async (file) => {
 };
 
 export const uploadImage = async (image, presetName) => {
-  console.log("Starting uploadImage:", { imageName: image.name, sourceImage: image.sourceImage, presetName });
-
   try {
     const response = await fetch(image.sourceImage);
     if (!response.ok) throw new Error(`Failed to fetch image: ${response.statusText}`);
@@ -52,8 +50,10 @@ export const uploadImage = async (image, presetName) => {
     });
 
     if (!uploadResponse.ok) {
-      const errorData = await uploadResponse.text();
-      throw new Error(`Upload failed: ${uploadResponse.statusText} - ${errorData}`);
+      const body = await uploadResponse.json().catch(() => ({}));
+      const error = new Error(body.message || `the server answered ${uploadResponse.status}`);
+      error.status = uploadResponse.status;
+      throw error;
     }
 
     const data = await uploadResponse.json();

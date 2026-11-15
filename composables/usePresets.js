@@ -6,6 +6,8 @@ const NETLIFY_FUNCTIONS_BASE = "/.netlify/functions";
 
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
+// Retry what can succeed on a second try (network, 5xx); a refusal (401 not
+// logged in, 413 too large, 415 not an image) will not, so it fails at once.
 const retryOperation = async (operation, maxRetries = 3, delayMs = 1000) => {
   let lastError;
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
@@ -13,6 +15,7 @@ const retryOperation = async (operation, maxRetries = 3, delayMs = 1000) => {
       return await operation();
     } catch (error) {
       lastError = error;
+      if (error.status >= 400 && error.status < 500) break;
       if (attempt < maxRetries) {
         await delay(delayMs * attempt);
       }
@@ -219,7 +222,7 @@ export const usePresets = () => {
     } catch (error) {
       uploadStatus.value.failed.push(image.name);
       console.error(`Failed to upload image ${image.name}:`, error);
-      throw error;
+      throw new Error(`"${image.name}" could not be uploaded (${error.message})`);
     }
   };
 
@@ -234,6 +237,7 @@ export const usePresets = () => {
     try {
       presetData.images.forEach(validateImageData);
       const processedImages = [];
+      let firstFailure = null;
 
       for (const chunk of chunkArray(presetData.images, 5)) {
         const chunkResults = await Promise.allSettled(chunk.map(image => processImageUpload(image, presetData.name)));
@@ -241,13 +245,13 @@ export const usePresets = () => {
           if (result.status === 'fulfilled') {
             processedImages.push(result.value);
           } else {
-            uploadStatus.value.failed.push(result.reason.message || 'Unknown error');
+            firstFailure ??= result.reason?.message || 'unknown error';
           }
         });
         await delay(1000);
       }
 
-      if (processedImages.length === 0) throw new Error("No images were successfully processed");
+      if (processedImages.length === 0) throw new Error(firstFailure ? `none of the images could be saved: ${firstFailure}` : "none of the images could be saved");
 
       const formattedData = {
         data: {
@@ -266,7 +270,7 @@ export const usePresets = () => {
       return { success: true, data: response.data, failedUploads: uploadStatus.value.failed, processedCount: processedImages.length };
     } catch (error) {
       console.error(`Failed to create preset: ${error.message}`);
-      throw new Error(`Failed to create preset: ${error.message}`);
+      throw error;
     }
   };
 
@@ -303,7 +307,7 @@ export const usePresets = () => {
       return { success: true, data: response.data, failedUploads: uploadStatus.value.failed };
     } catch (error) {
       console.error(`Failed to update preset: ${error.message}`);
-      throw new Error(`Failed to update preset: ${error.message}`);
+      throw error;
     }
   };
 
