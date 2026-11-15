@@ -1,68 +1,38 @@
-const Busboy = require('busboy');
+// Read a multipart upload: one file plus its text fields. Busboy stops reading
+// past the size limit, and nothing from the request is logged (the headers
+// carry the session cookie).
+const Busboy = require("busboy");
+const { MAX_BYTES } = require("./uploadRules");
 
-const parseFormData = (event) => {
-    return new Promise((resolve, reject) => {
-        const busboy = Busboy({ headers: event.headers });
-        const result = {};
-        let fileBuffer;
+const parseFormData = (event) =>
+  new Promise((resolve, reject) => {
+    let busboy;
+    try {
+      busboy = Busboy({ headers: event.headers, limits: { files: 1, fileSize: MAX_BYTES + 1, fields: 10, fieldSize: 1024 } });
+    } catch (error) {
+      return reject(error);
+    }
+    const result = {};
+    const chunks = [];
 
-        console.log("Starting form parsing with headers:", event.headers);
-
-        busboy.on('file', (fieldname, file, info) => {
-            const { filename, encoding, mimeType } = info;
-            console.log(`Processing file: `, {
-                fieldname,
-                filename,
-                encoding,
-                mimeType,
-            });
-
-            fileBuffer = [];
-            let totalSize = 0;
-
-            file.on('data', (data) => {
-                fileBuffer.push(data);
-                totalSize += data.length;
-                console.log(`Received chunk of size: ${data.length}, Total size: ${totalSize}`);
-            });
-
-            file.on('end', () => {
-                console.log(`File processing complete:`, {
-                    filename,
-                    totalSize,
-                });
-                result.file = Buffer.concat(fileBuffer);
-                result.filename = filename; // Use the actual filename
-                result.contentType = mimeType;
-            });
-        });
-
-        busboy.on('field', (fieldname, val) => {
-            console.log(`Received field: ${fieldname} = ${val}`);
-            result[fieldname] = val;
-        });
-
-        busboy.on('finish', () => {
-            console.log("Form parsing complete:", {
-                filename: result.filename,
-                contentType: result.contentType,
-                fileSize: result.file?.length || 0,
-            });
-            
-            if (!result.file) {
-                return reject(new Error("No files found in the request."));
-            }
-            resolve(result);
-        });
-
-        busboy.on('error', (error) => {
-            console.error("Busboy error:", error);
-            reject(error);
-        });
-
-        const rawBody = event.body;
-        busboy.end(Buffer.from(rawBody, 'base64'));
+    busboy.on("file", (_field, file, info) => {
+      result.filename = info.filename;
+      file.on("data", (data) => chunks.push(data));
+      file.on("limit", () => {
+        result.tooLarge = true;
+        file.resume();
+      });
     });
-};
+    busboy.on("field", (name, value) => {
+      result[name] = value;
+    });
+    busboy.on("finish", () => {
+      result.file = result.tooLarge ? Buffer.alloc(MAX_BYTES + 1) : Buffer.concat(chunks);
+      resolve(result);
+    });
+    busboy.on("error", reject);
+
+    busboy.end(Buffer.from(event.body || "", event.isBase64Encoded === false ? "utf8" : "base64"));
+  });
 
 module.exports = parseFormData;

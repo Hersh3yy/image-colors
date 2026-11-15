@@ -50,7 +50,7 @@ describe('useJudgements', () => {
     expect(result).toEqual({ sent: 1, waiting: 0 })
     expect(j.saved.value[0].id).toBe(`vams-${recorded.localId}`)
     expect(JSON.parse(localStorage.getItem('pendingJudgements'))).toEqual([])
-    expect(fetcher.mock.calls[0][0]).toContain('/.netlify/functions/judgements?access=')
+    expect(fetcher.mock.calls[0][0]).toBe('/.netlify/functions/judgements') // no token in the URL: the session cookie goes along
   })
 
   it('keeps what VAMS did not confirm, and everything when the request fails', async () => {

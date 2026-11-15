@@ -27,7 +27,7 @@ const resizeImage = async (file) => {
   });
 };
 
-export const uploadImage = async (image, presetName, accessToken) => {
+export const uploadImage = async (image, presetName) => {
   console.log("Starting uploadImage:", { imageName: image.name, sourceImage: image.sourceImage, presetName });
 
   try {
@@ -44,8 +44,10 @@ export const uploadImage = async (image, presetName, accessToken) => {
     formData.append("contentType", resizedFile.type);
     formData.append("file", resizedFile);
 
-    const uploadResponse = await fetch(`/.netlify/functions/upload?access=${accessToken}`, {
+    // The session cookie set at login goes along with the request (same origin).
+    const uploadResponse = await fetch(`/.netlify/functions/upload`, {
       method: 'POST',
+      credentials: 'same-origin',
       body: formData
     });
 

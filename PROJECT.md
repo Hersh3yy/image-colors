@@ -34,7 +34,7 @@ npm run eval       # harness: Comparers on the corpus dump, Judgements, derive a
 cd ~/Code/VAMS && DB_HOST=127.0.0.1 php artisan db:seed --class=ImageColorsSeeder > /dev/null   # entry types incl. judgement (it prints a key: keep it out of logs)
 IMAGE_COLORS_ENV=~/Code/image-colors/.env DB_HOST=127.0.0.1 php artisan tinker --execute 'include "'$HOME'/Code/image-colors/scripts/local-vams/setup.php";'   # local dev user + key -> .env
 DB_HOST=127.0.0.1 php artisan strapi:import-image-colors --user=image-colors-dev@vams.test | tail -1                                                       # its own copy of the 22 presets
-# 2. the app with its functions (launch config `image-colors-netlify`, :8899), then open http://localhost:8899/?access=local-dev
+# 2. the app with its functions (launch config `image-colors-netlify`, :8899), then open http://localhost:8899 and log in with the local password (`APP_PASSWORD` in `.env`, `local-dev`)
 npx netlify-cli dev --offline --no-open --port 8899 --target-port 3001 --command 'npx nuxt dev --port 3001'
 # 3. stamp the stored images with a Parent Colour Set (dry run first)
 node --env-file=.env scripts/migrate-parent-sets.mjs && node --env-file=.env scripts/migrate-parent-sets.mjs --apply
@@ -49,7 +49,7 @@ npm install && cp .env.example .env     # fill VAMS_API_KEY (itamar's VAMS key),
 npx netlify-cli dev --port 8899 --target-port 3001 --command "npx nuxt dev --port 3001"
 ```
 VAMS write API is live on `https://app.use-vams.me` (VAMS `main`), so `VAMS_BASE_URL` can stay default. Never run `nuxt build` while `nuxt dev` is up (wipes `.nuxt/dist`, kills Netlify CLI). Resume at B2 step 2 (see roadmap V1f).
-Gotcha before deploy: set `PRESET_ACCESS_TOKEN` + `NUXT_PUBLIC_PRESET_ACCESS_TOKEN` in Netlify (the `'banana'` fallback is gone), and confirm the Netlify build command isn't `yarn` (yarn.lock was removed).
+Gotcha before deploy (v1): set `APP_PASSWORD` + `APP_SESSION_SECRET` in Netlify and remove `PRESET_ACCESS_TOKEN` / `NUXT_PUBLIC_PRESET_ACCESS_TOKEN` (the login replaced them), and confirm the Netlify build command isn't `yarn` (yarn.lock was removed).
 
 ## Status
 

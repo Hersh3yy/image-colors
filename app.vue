@@ -13,9 +13,11 @@
 -->
 
 <template>
-  <div class="min-h-screen bg-gray-100">
+  <div v-if="auth.authenticated === null" class="min-h-screen bg-gray-100"></div>
+  <OrganismsLoginScreen v-else-if="!auth.authenticated" @logged-in="startApp" />
+  <div v-else class="min-h-screen bg-gray-100">
     <!-- Header -->
-    <OrganismsAppHeader ref="headerRef" @play="showPlay = true" @evaluate="showEvaluation = true" />
+    <OrganismsAppHeader ref="headerRef" @play="showPlay = true" @evaluate="showEvaluation = true" @logout="logout" />
     
     <!-- Status Bar -->
     <MoleculesAppStatus 
@@ -120,6 +122,7 @@ import { useParentColors } from '@/composables/useParentColors';
 import { useColorFeedback } from '@/composables/useColorFeedback';
 import { rematchImages } from '@/color/rematch';
 import { useJudgements, judgementsForSet } from '@/composables/useJudgements';
+import { useAuth } from '@/composables/useAuth';
 
 /**
  * Add Highcharts script for data visualization
@@ -354,11 +357,22 @@ const handleFeedbackSubmitted = (feedback) => {
  * INITIALIZATION
  * ===================================
  */
-onMounted(async () => {
-  // Load presets from storage
+// The app is private: nothing is loaded until the server says this browser is logged in.
+const { state: authState, check: checkLogin, logout: doLogout } = useAuth();
+const auth = computed(() => authState.value);
+
+const startApp = async () => {
   await loadPresets();
-  // Judgements feed a judgement-aware Comparer; not needed for the first paint.
+  // Corrections feed the learning switch; not needed for the first paint.
   loadJudgements();
+};
+
+const logout = async () => {
+  await doLogout();
+};
+
+onMounted(async () => {
+  if (await checkLogin()) await startApp();
 });
 </script>
 

@@ -1,20 +1,20 @@
 // Parent Colour Sets: versioned lists of anchor colours, one VAMS `parent-colors`
 // entry per version. GET lists every version; POST freezes the working list as a
-// new version. Same access token as the presets function; VAMS only.
+// new version. Needs a logged-in session; VAMS only.
 //
-//   GET  /api/parent-sets?access=TOKEN            -> { data: [{ id, name, version, colors, notes, createdAt }] }
-//   POST /api/parent-sets?access=TOKEN            -> { data: { id, ... } }
+//   GET  /api/parent-sets            -> { data: [{ id, name, version, colors, notes, createdAt }] }
+//   POST /api/parent-sets            -> { data: { id, ... } }
 //        body: { name, version, colors: [{ id, name, hex }], notes }
+const { requireAuth } = require("../shared/auth");
 const { fetchParentSetsFromVams, createParentSetInVams } = require("../shared/vams");
 
 const isVams = () => process.env.CMS_SOURCE === "vams";
 const json = (statusCode, body) => ({ statusCode, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 
 const handler = async (event) => {
-  const accessToken = event.queryStringParameters?.access;
-  if (!process.env.PRESET_ACCESS_TOKEN || accessToken !== process.env.PRESET_ACCESS_TOKEN) {
-    return { statusCode: 403, body: "Unauthorized" };
-  }
+  // Only a logged-in session may read or write (shared/auth.js).
+  const denied = requireAuth(event);
+  if (denied) return denied;
   if (!["GET", "POST"].includes(event.httpMethod)) {
     return { statusCode: 405, body: "Method Not Allowed" };
   }

@@ -1,91 +1,42 @@
-const { S3Client, PutObjectCommand } = require("@aws-sdk/client-s3");
+// Store one analysed image on Spaces so a preset can show it later.
+// Logged-in sessions only; only real images (see uploadRules.js).
+const { PutObjectCommand } = require("@aws-sdk/client-s3");
 const { BUCKET, createS3Client, PUBLIC_BASE_URL } = require("../shared/storage-config");
-const parseFormData = require('./parseFormData');
+const { requireAuth } = require("../shared/auth");
+const parseFormData = require("./parseFormData");
+const { MAX_BYTES, planUpload } = require("./uploadRules");
 
 const s3Client = createS3Client();
+const json = (statusCode, body) => ({ statusCode, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 
 const handler = async (event) => {
-  console.log("Starting upload handler with content length:", event.headers['content-length']);
+  const denied = requireAuth(event);
+  if (denied) return denied;
+  if (event.httpMethod !== "POST") return { statusCode: 405, body: "Method Not Allowed" };
 
-  // Authorization check
-  const accessToken = event.queryStringParameters?.access;
-  if (accessToken !== process.env.PRESET_ACCESS_TOKEN) {
-    return { statusCode: 403, body: "Unauthorized" };
-  }
-
-  if (event.httpMethod !== "POST") {
-    return { statusCode: 405, body: "Method Not Allowed" };
-  }
+  // Refuse oversized bodies before reading them.
+  const length = Number(event.headers?.["content-length"] || 0);
+  if (length > MAX_BYTES * 1.5) return json(413, { message: `Images up to ${MAX_BYTES / 1024 / 1024} MB` });
 
   try {
-    console.log("Parsing form data...");
-    const { filename, folder, contentType, file } = await parseFormData(event);
-    
-    console.log("Form data parsed:", {
-      filename: typeof filename === 'object' ? filename.filename : filename,
-      folder,
-      contentType,
-      fileSize: file.length
-    });
+    const { filename, folder, file } = await parseFormData(event);
+    const plan = planUpload({ file, filename: typeof filename === "object" ? filename.filename : filename, folder });
+    if (!plan.ok) return json(plan.statusCode, { message: plan.message });
 
-    const actualFilename = typeof filename === 'object' ? filename.filename : filename;
-    const folderPath = folder ? `${folder}/` : "";
-    const key = `image-colors/${folderPath}${Date.now()}-${actualFilename}`;
-    const actualContentType = contentType || (typeof filename === 'object' ? filename.mimeType : 'application/octet-stream');
-
-    console.log("Uploading to S3:", {
-      key,
-      contentType: actualContentType,
-      fileSize: file.length
-    });
-
-    const command = new PutObjectCommand({
+    await s3Client.send(new PutObjectCommand({
       Bucket: BUCKET,
-      Key: key,
+      Key: plan.key,
       Body: file,
-      ContentType: actualContentType,
-      ACL: 'public-read'
-    });
+      ContentType: plan.contentType,
+      ContentDisposition: "inline",
+      // Images are shown by URL in the app, so they stay public; only images get here.
+      ACL: "public-read",
+    }));
 
-    const uploadStartTime = Date.now();
-    await s3Client.send(command);
-    const uploadDuration = Date.now() - uploadStartTime;
-
-    console.log("Upload complete:", {
-      duration: uploadDuration,
-      fileSize: file.length,
-      key
-    });
-    
-    const url = `${PUBLIC_BASE_URL}/${key}`;
-    
-    return {
-      statusCode: 200,
-      body: JSON.stringify({ url }),
-      headers: {
-        'Content-Type': 'application/json',
-        'Access-Control-Allow-Origin': '*',
-      },
-    };
+    return json(200, { url: `${PUBLIC_BASE_URL}/${plan.key}` });
   } catch (error) {
-    console.error('Upload error:', {
-      message: error.message,
-      stack: error.stack,
-      name: error.name
-    });
-    
-    return {
-      statusCode: 500,
-      body: JSON.stringify({ 
-        error: error.message,
-        type: error.name,
-        details: error.stack
-      }),
-      headers: {
-        'Content-Type': 'application/json',
-        'Access-Control-Allow-Origin': '*',
-      },
-    };
+    console.error("Upload error:", error.message);
+    return json(500, { message: "The upload failed" }); // details stay in the function log
   }
 };
 

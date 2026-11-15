@@ -6,7 +6,7 @@
  */
 
 import { computed } from 'vue';
-import { useState, useRoute, useRuntimeConfig } from '#app';
+import { useState } from '#app';
 import { css32 } from '@/color/parentSets/css32';
 import { human32 } from '@/color/parentSets/human32';
 
@@ -26,14 +26,11 @@ const builtinEntry = (set) => ({
 export const BUILTIN_PARENT_SETS = [builtinEntry(human32), builtinEntry(css32)];
 
 export function useParentSets({ fetcher } = {}) {
-  const route = useRoute();
-  const runtimeConfig = useRuntimeConfig();
   const doFetch = fetcher || ((...args) => globalThis.fetch(...args));
 
   const savedSets = useState('parentSets', () => []);
   const status = useState('parentSetsStatus', () => ({ loading: false, saving: false, error: null, loaded: false }));
 
-  const getAccessToken = () => route.query.access || runtimeConfig.public?.presetAccessToken || '';
 
   /**
    * Saved versions first (newest first), then the built-ins — minus a built-in
@@ -53,7 +50,7 @@ export function useParentSets({ fetcher } = {}) {
   const loadParentSets = async () => {
     status.value = { ...status.value, loading: true, error: null };
     try {
-      const response = await doFetch(`${FUNCTIONS_BASE}/parent-sets?access=${encodeURIComponent(getAccessToken())}`);
+      const response = await doFetch(`${FUNCTIONS_BASE}/parent-sets`);
       if (!response.ok) throw new Error(`parent-sets: ${response.status}`);
       const body = await response.json();
       savedSets.value = Array.isArray(body?.data) ? body.data.map((s) => ({ ...s, builtin: false })) : [];
@@ -75,7 +72,7 @@ export function useParentSets({ fetcher } = {}) {
     if (!Array.isArray(colors) || colors.length === 0) throw new Error('The list is empty');
     status.value = { ...status.value, saving: true, error: null };
     try {
-      const response = await doFetch(`${FUNCTIONS_BASE}/parent-sets?access=${encodeURIComponent(getAccessToken())}`, {
+      const response = await doFetch(`${FUNCTIONS_BASE}/parent-sets`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: name.trim(), version: version ?? nextVersion.value, colors: colors.map(({ id, name: n, hex }) => ({ id, name: n, hex })), notes }),

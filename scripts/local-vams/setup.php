@@ -11,7 +11,8 @@
 //   DB_HOST=127.0.0.1 php artisan strapi:import-image-colors --user=image-colors-dev@vams.test | tail -1
 //
 // It creates (or reuses) image-colors-dev@vams.test, grants it the Image Colors
-// entry types, and writes VAMS_API_KEY and friends into the given .env without
+// entry types, and writes VAMS_API_KEY, a local login (APP_PASSWORD=local-dev,
+// a random APP_SESSION_SECRET) and the CMS settings into the given .env without
 // printing the key. It refuses to run unless APP_ENV=local and the database
 // host is this machine.
 
@@ -80,9 +81,9 @@ $report = [
     'CMS_SOURCE' => $set('CMS_SOURCE', 'vams', true),
     'VAMS_BASE_URL' => $set('VAMS_BASE_URL', $baseUrl, true),
     'VAMS_API_KEY' => $set('VAMS_API_KEY', $user->api_key, true),
-    // The gate on the app's own functions; any local value works.
-    'PRESET_ACCESS_TOKEN' => $set('PRESET_ACCESS_TOKEN', 'local-dev', false),
-    'NUXT_PUBLIC_PRESET_ACCESS_TOKEN' => $set('NUXT_PUBLIC_PRESET_ACCESS_TOKEN', 'local-dev', false),
+    // The app's login: a local password and a random session secret.
+    'APP_PASSWORD' => $set('APP_PASSWORD', 'local-dev', false),
+    'APP_SESSION_SECRET' => $set('APP_SESSION_SECRET', Str::random(48), false),
 ];
 file_put_contents($envPath, implode("\n", $lines)."\n");
 echo "wrote {$envPath}: ".implode(', ', array_map(fn ($k, $v) => "{$k} {$v}", array_keys($report), $report))." (key: ".strlen($user->api_key)." chars, not shown)\n";

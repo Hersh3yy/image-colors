@@ -33,6 +33,9 @@
             >
               Evaluation
             </button>
+            <button @click="$emit('logout')" class="px-2 py-1.5 text-sm text-gray-500 hover:text-gray-800" title="Log out of this browser">
+              Log out
+            </button>
           </div>
         </div>
       </div>
@@ -43,7 +46,7 @@
 <script setup>
 import { ref } from 'vue';
 
-defineEmits(['play', 'evaluate']);
+defineEmits(['play', 'evaluate', 'logout']);
 
 const notification = ref({ message: "", type: "success" });
 

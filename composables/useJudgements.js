@@ -10,7 +10,7 @@
  */
 
 import { computed } from 'vue';
-import { useState, useRoute, useRuntimeConfig } from '#app';
+import { useState } from '#app';
 import { isValidColor, normalizeHex } from '@/color/space';
 import { useStoredState, writeStored } from './useStoredState';
 
@@ -72,8 +72,6 @@ export const judgementsForSet = (judgements, set) =>
 let flushTimer = null;
 
 export function useJudgements({ fetcher, autoFlushMs = 1500 } = {}) {
-  const route = useRoute();
-  const runtimeConfig = useRuntimeConfig();
   const doFetch = fetcher || ((...args) => globalThis.fetch(...args));
 
   const saved = useState('judgements', () => []);
@@ -87,8 +85,7 @@ export function useJudgements({ fetcher, autoFlushMs = 1500 } = {}) {
     writeJson(PARTICIPANT_KEY, participant.value);
   }
 
-  const getAccessToken = () => route.query.access || runtimeConfig.public?.presetAccessToken || '';
-  const url = () => `${FUNCTIONS_BASE}/judgements?access=${encodeURIComponent(getAccessToken())}`;
+  const url = () => `${FUNCTIONS_BASE}/judgements`;
 
   /** Everything known in this browser: confirmed by VAMS, then still waiting. */
   const all = computed(() => [...saved.value, ...pending.value]);

@@ -1,4 +1,3 @@
-import { useRoute, useRuntimeConfig } from "#app";
 import axios from "axios";
 import { uploadImage } from "~/services/imageService";
 import { ref } from 'vue';
@@ -23,8 +22,6 @@ const retryOperation = async (operation, maxRetries = 3, delayMs = 1000) => {
 };
 
 export const usePresets = () => {
-  const route = useRoute();
-  const runtimeConfig = useRuntimeConfig();
   const uploadStatus = ref({ total: 0, current: 0, failed: [] });
   const presets = ref([]);
   const activePreset = ref(null);
@@ -37,10 +34,8 @@ export const usePresets = () => {
     failed: []
   });
 
-  // Token for the presets/upload functions: from the URL (?access=...) or from
-  // NUXT_PUBLIC_PRESET_ACCESS_TOKEN. No literal fallback - without a token the
-  // functions answer 403 and presets simply don't load.
-  const getAccessToken = () => route.query.access || runtimeConfig.public.presetAccessToken || '';
+  // The functions check the session cookie set at login (see useAuth); the
+  // browser sends it along by itself, so there is no token to pass around.
 
   const validatePresetData = (data) => {
     if (!data?.Name || typeof data.Name !== "string") {
@@ -177,14 +172,12 @@ export const usePresets = () => {
   };
 
   const fetchPresets = async () => {
-    const accessToken = getAccessToken();
-    const response = await axios.get(`${NETLIFY_FUNCTIONS_BASE}/presets`, { params: { access: accessToken } });
+    const response = await axios.get(`${NETLIFY_FUNCTIONS_BASE}/presets`);
     return response.data.data;
   };
 
   const deletePreset = async (presetId) => {
-    const accessToken = getAccessToken();
-    await axios.delete(`${NETLIFY_FUNCTIONS_BASE}/presets`, { params: { presetId, access: accessToken } });
+    await axios.delete(`${NETLIFY_FUNCTIONS_BASE}/presets`, { params: { presetId } });
   };
 
   const imageExistsInStorage = async (url) => {
@@ -211,7 +204,7 @@ export const usePresets = () => {
     return true;
   };
 
-  const processImageUpload = async (image, presetName, accessToken, retryCount = 3) => {
+  const processImageUpload = async (image, presetName, retryCount = 3) => {
     console.log(`Processing image upload for: ${image.name}`);
     if (await imageExistsInStorage(image.sourceImage)) {
       console.log(`Image ${image.name} already exists in storage. Skipping upload.`);
@@ -219,7 +212,7 @@ export const usePresets = () => {
       return { ...image };
     }
     try {
-      const result = await retryOperation(() => uploadImage(image, presetName, accessToken), retryCount);
+      const result = await retryOperation(() => uploadImage(image, presetName), retryCount);
       uploadStatus.value.current++;
       console.log(`Successfully uploaded image: ${image.name}`);
       return result;
@@ -235,7 +228,6 @@ export const usePresets = () => {
   };
 
   const createPreset = async (presetData) => {
-    const accessToken = getAccessToken();
     resetUploadStatus();
     uploadStatus.value.total = presetData.images.length;
 
@@ -244,7 +236,7 @@ export const usePresets = () => {
       const processedImages = [];
 
       for (const chunk of chunkArray(presetData.images, 5)) {
-        const chunkResults = await Promise.allSettled(chunk.map(image => processImageUpload(image, presetData.name, accessToken)));
+        const chunkResults = await Promise.allSettled(chunk.map(image => processImageUpload(image, presetData.name)));
         chunkResults.forEach(result => {
           if (result.status === 'fulfilled') {
             processedImages.push(result.value);
@@ -267,7 +259,6 @@ export const usePresets = () => {
 
       const response = await axios.post(`${NETLIFY_FUNCTIONS_BASE}/presets`, formattedData, {
         headers: { "Content-Type": "application/json" },
-        params: { access: accessToken },
         timeout: 60000,
       });
 
@@ -280,7 +271,6 @@ export const usePresets = () => {
   };
 
   const updatePreset = async (presetId, presetData) => {
-    const accessToken = getAccessToken();
     resetUploadStatus();
 
     const imagesToUpload = await Promise.all(presetData.images.map(image => imageExistsInStorage(image.sourceImage)));
@@ -293,7 +283,7 @@ export const usePresets = () => {
           console.log(`Image ${image.name} already exists. Skipping upload.`);
           return { ...image };
         }
-        return await processImageUpload(image, presetData.name, accessToken);
+        return await processImageUpload(image, presetData.name);
       }));
 
       const formattedData = {
@@ -306,7 +296,6 @@ export const usePresets = () => {
 
       const response = await axios.put(`${NETLIFY_FUNCTIONS_BASE}/presets/${presetId}`, formattedData, {
         headers: { "Content-Type": "application/json" },
-        params: { access: accessToken },
         timeout: 30000,
       });
 

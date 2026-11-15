@@ -559,7 +559,6 @@
 
 <script setup>
 import { ref, computed } from "vue";
-import { useRoute } from "#app";
 // Components auto-imported by Nuxt
 import { useAnalysisSettings } from '@/composables/useAnalysisSettings';
 import { useParentColors } from '@/composables/useParentColors';
@@ -627,11 +626,8 @@ const showSavePresetModal = ref(false);
 const newPresetName = ref("");
 const isCreatingPreset = ref(false);
 
-const route = useRoute();
-const hasAccess = computed(() => {
-  const urlParams = route.query.access;
-  return !!urlParams;
-});
+// The whole app sits behind the login (app.vue), so everything here is allowed.
+const hasAccess = true;
 
 const { uploadStatus } = usePresets();
 

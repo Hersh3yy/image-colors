@@ -1,3 +1,4 @@
+const { requireAuth } = require("../shared/auth");
 const axios = require("axios");
 const {
   fetchPresetsFromVams,
@@ -9,12 +10,9 @@ const {
 const isVams = () => process.env.CMS_SOURCE === "vams";
 
 const handler = async (event) => {
-  // The only accepted token is the configured one. (A literal fallback used
-  // to be accepted here, which made preset create/update/delete public.)
-  const accessToken = event.queryStringParameters?.access;
-  if (!process.env.PRESET_ACCESS_TOKEN || accessToken !== process.env.PRESET_ACCESS_TOKEN) {
-    return { statusCode: 403, body: "Unauthorized" };
-  }
+  // Only a logged-in session may read or write (shared/auth.js).
+  const denied = requireAuth(event);
+  if (denied) return denied;
 
   if (!["POST", "PUT", "DELETE", "GET"].includes(event.httpMethod)) {
     return { statusCode: 405, body: "Method Not Allowed" };
