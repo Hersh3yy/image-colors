@@ -9,7 +9,7 @@ node docs/experiments/xkcd-compare.mjs /tmp/xkcd-rgb.txt         # §3.1: CSS he
 node docs/experiments/corpus-experiments.mjs corpus.json /tmp/xkcd-rgb.txt   # §3.3 + §3.5 on the real paintings
 ```
 
-`corpus.json` is a dump of every processed image's palette from prod VAMS. It is Benjamin's data: **do not commit it**. Produce it with `vams/vams-dump.php`, run inside the VAMS repo with the production DB env exported (read-only):
+`corpus.json` is a dump of every processed image's palette from prod VAMS. It is the client's (Itamar's) data: **do not commit it**. Produce it with `vams/vams-dump.php`, run inside the VAMS repo with the production DB env exported (read-only):
 
 ```bash
 cd ~/Code/VAMS && php artisan tinker --execute 'include "/absolute/path/to/docs/experiments/vams/vams-dump.php";'

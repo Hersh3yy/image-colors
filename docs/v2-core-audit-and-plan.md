@@ -121,7 +121,7 @@ Weighted k-means on the 2 261 swatches (share-weighted, Lab, seeded), each centr
 | 1.7 % | #5dc772 | soft green (2.5) | **Mint 12.6** |
 | 0.8 % | #b148a2 | ugly purple (3.4) | **Purple 15.8** |
 
-Sixteen parents, nearest-neighbour ΔE ≥ 10.1 (median 17.4), every one a colour that occurs in the paintings, and six of them 12–16 ΔE from the nearest CSS anchor — the browns, the muted blues and the ochres that the current list has no word for. This is a painter's palette discovered from 173 paintings, and it is the obvious conversation starter for the workshop with Benjamin. (The 24-parent run adds charcoal, gunmetal, dark taupe, dirt, cloudy blue, camo green, greyish blue, greyish pink, cobalt, leather, azure.)
+Sixteen parents, nearest-neighbour ΔE ≥ 10.1 (median 17.4), every one a colour that occurs in the paintings, and six of them 12–16 ΔE from the nearest CSS anchor — the browns, the muted blues and the ochres that the current list has no word for. This is a painter's palette discovered from 173 paintings, and it is the obvious conversation starter for the workshop with Itamar. (The 24-parent run adds charcoal, gunmetal, dark taupe, dirt, cloudy blue, camo green, greyish blue, greyish pink, cobalt, leather, azure.)
 
 The catch: a derived set moves when the corpus moves. So "dynamic" has to mean *derived, then frozen as a version*. Because every swatch's hex is stored, re-matching old results against any version costs milliseconds and never needs the image.
 
@@ -180,7 +180,7 @@ One screen: a swatch drawn from the active preset's near-tie pool (margin < 3) o
 ### 4.5 Dynamic parent colours — three sources, one versioned type
 
 1. **Imported** — the 32 names with *human* hexes from the survey, as version 1. A drop-in that already moves 7 % of painted surface out of the greys and lowers mean ΔE (10.8 → 10.3) with no other change.
-2. **Derived** — `deriveFromSwatches` on a preset or on everything (§3.5), survey names proposed, Benjamin renames, then freeze. The default for the workshop.
+2. **Derived** — `deriveFromSwatches` on a preset or on everything (§3.5), survey names proposed, Itamar renames, then freeze. The default for the workshop.
 3. **Hand-made** — the painter's list, edited in the (fixed) editor with ids.
 
 A preset records the set version it was matched against; the Overall Analysis offers "re-match against version N" and does it client-side from stored hexes.
@@ -194,7 +194,7 @@ A preset records the set version it was matched against; the Overall Analysis of
 | **3. Judgements + Play v2 + evaluation page** — *landed 2026-11-12 against a local VAMS* | VAMS `judgement` type; the one-screen play mode; the review list driven by distance and margin; the Evaluation panel; a `deltaE2000+judgements` comparer (near-ties settled by nearby judgements) registered but not the default — it becomes one only if the held-out agreement beats `deltaE2000`. The separate `exemplarKnn` was folded into it: the judgements are the exemplars | 3 |
 | **4. Naming-model comparer** | `naming.js` from the survey model (c3 or re-derived from the raw dump), mapped onto the active set; same ship rule | 2 |
 | **5. Extraction (V5)** | OKLab clustering option, colour-managed decode (`createImageBitmap` colour-space options, ICC), Web Worker, k heuristics; the harness answers "does it change assignments?" | 2 |
-| Workshop | Benjamin's set, with the derived set as the conversation starter; freeze as version 2 | 1 session |
+| Workshop | Itamar's set, with the derived set as the conversation starter; freeze as version 2 | 1 session |
 
 Phase 1 needs no UI change and no VAMS change; it is the fork point for everything else. Phases 2 and 3 touch VAMS types (one seeder change each).
 

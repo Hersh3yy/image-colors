@@ -8,7 +8,7 @@
 
 # Image Colors — cockpit
 
-**What it is** · A Nuxt app that reads a painting, extracts its dominant colours, matches each to a parent colour and a Pantone reference, and saves sets of analysed images as presets. Client: the artist Benjamin Gijzel. Long-term goal: which colours evoke which moods in museum paintings.
+**What it is** · A Nuxt app that reads a painting, extracts its dominant colours, matches each to a parent colour and a Pantone reference, and saves sets of analysed images as presets. Client: Itamar Gilboa (earlier docs say Benjamin Gijzel; that was wrong). No contract signed; he sells screenshots of the parent-colour pie chart and wants the tool exclusive. **Decision 2026-11-15:** two tracks sharing one colour library — v1 is Itamar's app (fixed, half-baked ideas out, corrections and light training in; branch `v1`), v2 is Hiren's own product (research, accounts, deeper learning; branch `V2`). Long-term goal: which colours evoke which moods in museum paintings.
 **Stack** · Nuxt 3 · Vue 3 · Tailwind · Netlify Functions · DO Spaces · chroma-js + ml-kmeans
 **Status** · 🟢 v2 arc — Track A done; VAMS read+write wired (`CMS_SOURCE=vams`), 22 presets migrated; **core rework Phases 1–3 on branch `V2`** (30 commits, plan in `docs/v2-core-audit-and-plan.md`): `color/` module, three swappable Comparers (a setting), versioned Parent Colour Sets on VAMS, Judgements from corrections and play mode, an Evaluation panel. Runs end to end against a **local VAMS** (`scripts/local-vams/setup.php`); the parent-set migration has run there, not yet on prod. Waiting on Hiren: prod `VAMS_API_KEY`, the VAMS seeder change (uncommitted in `~/Code/VAMS`), push. Next: collect judgements (Benjamin), Phase 4 naming-model Comparer, Phase 5 extraction.
 **Repo** · GitHub `Hersh3yy/image-colors` · **core rework on `V2`** (branched from `image-colors-v2` on 2026-10-30; rule: every commit functional on its own, one clear sentence each). `image-colors-v2` stays the VAMS-cutover base (tracks origin; merges to `main` when sure). VAMS side is already on VAMS `main`.
@@ -177,14 +177,14 @@ v2 sequence, in Hiren's order (2026-10-01). Each a sitting or two; research befo
   - [ ] Go live: VAMS seeder on prod (judgement type, optional source URL) → migration `--apply` on prod → push `V2` → Netlify env (`CMS_SOURCE=vams`, key, tokens) → smoke test. Folds into the cutover plan (`docs/vams-cutover-plan.md`), whose gateway hardening is done on `V2`
   - [ ] Phase 4 naming-model Comparer (Heer & Stone / xkcd survey): P(name | colour) mapped onto the active set; ships only if the Evaluation beats CIEDE2000
   - [ ] Phase 5 extraction (= V5): OKLab clustering option, colour-managed decode, Web Worker; the harness answers "does it change assignments?"
-  - [ ] Workshop with Benjamin: derive a set from his presets, rename, freeze as his version 2
+  - [ ] Parent-colour workshop with Itamar (v1): derive a set from his presets, rename, freeze as his version 2
   - V7's question is answered by the plan's §3
 
 ## Roadmap — far future
 
 - [x] C: Strapi→VAMS: VAMS api-key write API built + tested; 22 presets/173 images migrated; v2 reads+writes VAMS via `CMS_SOURCE=vams` (`netlify/functions/shared/vams.js`). Left: deploy VAMS branch to prod, flip env, retire Strapi <!-- id:c1 cu:123kjkdhp5y -->
 - [ ] Colour-managed decode (ICC) + linear-light/OKLab clustering option <!-- id:d1 cu:123kjkdhp5z -->
-- [ ] Painter's parent-colour list workshop with Benjamin (versioned) <!-- id:d2 cu:123kjkdhp60 -->
+- [ ] Parent-colour list workshop with Itamar (versioned) <!-- id:d2 cu:123kjkdhp60 -->
 - [ ] Museum workflow redesign: collections, batch upload with wall labels, review queue, exports <!-- id:e1 cu:123kjkdhp61 -->
 - [ ] Knowledge Base decision: keep-or-prune the ML stack, then Feedback that persists + evaluation harness <!-- id:f1 cu:123kjkdhp62 -->
 - [ ] Mood study (research, not a shipped feature) <!-- id:f2 cu:123kjkdhp63 -->

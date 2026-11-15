@@ -31,7 +31,7 @@ _Avoid_: summary, totals, grouped colours
 ### Colours and matching
 
 **Color** (extracted):
-One dominant colour found in a Processed Image, with its Percentage. (Spelled `color` in code, "colour" in prose for Benjamin.)
+One dominant colour found in a Processed Image, with its Percentage. (Spelled `color` in code, "colour" in prose for the client.)
 _Avoid_: swatch, centroid, cluster
 
 **Percentage**:
@@ -95,5 +95,5 @@ _Avoid_: hybrid matcher, ML model, neural network, enhanced matcher (implementat
 
 ### Planned (research goal — not yet in the product)
 
-**Mood**: an emotional quality (calm, tense, joyful, …) from a fixed vocabulary agreed with Benjamin.
+**Mood**: an emotional quality (calm, tense, joyful, …) from a fixed vocabulary agreed with the client (v2 research).
 **Mood Rating**: one person's judgement of how strongly a Processed Image evokes a Mood.
