@@ -61,6 +61,13 @@ describe('fetchPresetsFromVams', () => {
     expect(processed[0].metadata).toEqual({ problematicMatches: [{ color: '#826644', parent: { id: 'gray', name: 'Gray', problematic: true } }], averageConfidence: null, parentSet: { id: S1 } })
     expect(processed[1].metadata).toEqual({ problematicMatches: [], averageConfidence: 80, parentSet: null })
   })
+
+  it('reads back a built-in parent set recorded with the analysis settings', async () => {
+    const images = [{ id: 'i1', title: 'a.jpg', order: 1, content: { preset: [P1], colors: [], analysis_settings: { k: 13, parentSet: { id: 'css-32', version: 0, name: 'CSS web colours (legacy)' } } } }]
+    const { http } = fakeVams({ presets: [{ id: P1, title: 'Room' }], images })
+    const { data } = await createVamsGateway({ http }).fetchPresetsFromVams()
+    expect(data[0].attributes.processed_images[0].metadata.parentSet).toEqual({ id: 'css-32', version: 0, name: 'CSS web colours (legacy)' })
+  })
 })
 
 describe('createPresetInVams', () => {
@@ -77,7 +84,8 @@ describe('createPresetInVams', () => {
     expect(posts).toHaveLength(3)
     expect(posts[0][2]).toMatchObject({ entry_type_id: PRESET_TYPE, title: 'New' })
     expect(posts[1][2]).toMatchObject({ entry_type_id: IMAGE_TYPE, title: 'a.jpg', content: { preset: [result.data.id], parent_colors: [S1], average_confidence: 77.5, problematic_count: 1, source_image_url: 'https://x/a.jpg' } })
-    expect(posts[2][2].content.parent_colors).toEqual([]) // 'local' is not a VAMS set
+    expect(posts[2][2].content.parent_colors).toEqual([]) // 'local' is not a VAMS set…
+    expect(posts[2][2].content.analysis_settings.parentSet).toEqual({ id: 'local', version: 0, name: '' }) // …but it is recorded
     expect(posts[2][2].content.problematic_count).toBe(1) // counted from the colours when no list is given
     expect(calls.filter((c) => c[0] === 'get')).toHaveLength(2) // preset + processed-image type lookups, once each
   })

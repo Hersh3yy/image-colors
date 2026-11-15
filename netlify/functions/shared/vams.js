@@ -48,12 +48,15 @@ const createVamsGateway = ({ http } = {}) => {
   // --- Processed images ---
   const imageToContent = (presetId, image) => {
     const colors = image.colors || [];
-    const setId = image.metadata?.parentSet?.id;
+    const set = image.metadata?.parentSet;
+    const setId = set?.id;
     const content = {
       preset: [presetId],
       source_image_url: image.sourceImage || "",
       colors,
-      analysis_settings: image.analysisSettings || {},
+      // Which parent colours the image was matched against, also for built-in
+      // and unsaved sets (only a set saved on VAMS can be a relation).
+      analysis_settings: { ...(image.analysisSettings || {}), ...(setId ? { parentSet: { id: setId, version: set.version ?? null, name: set.name || "" } } : {}) },
       parent_colors: isVamsId(setId) ? [setId] : [],
     };
     const avg = image.metadata?.averageConfidence;
@@ -66,7 +69,9 @@ const createVamsGateway = ({ http } = {}) => {
 
   const contentToImage = (img) => {
     const colors = img.content?.colors || [];
-    const setId = (img.content?.parent_colors || [])[0] || null;
+    const relation = (img.content?.parent_colors || [])[0] || null;
+    const recorded = img.content?.analysis_settings?.parentSet || null;
+    const parentSet = relation ? { ...(recorded?.id === relation ? recorded : {}), id: relation } : recorded;
     return {
       name: img.title,
       colors,
@@ -76,7 +81,7 @@ const createVamsGateway = ({ http } = {}) => {
         // Only v2 assignments carry `problematic`; legacy rows list nothing.
         problematicMatches: colors.filter((c) => c?.parent?.problematic),
         averageConfidence: typeof img.content?.average_confidence === "number" ? img.content.average_confidence : null,
-        parentSet: setId ? { id: setId } : null,
+        parentSet: parentSet || null,
       },
     };
   };
