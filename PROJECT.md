@@ -10,11 +10,11 @@
 
 **What it is** · A Nuxt app that reads a painting, extracts its dominant colours, matches each to a parent colour and a Pantone reference, and saves sets of analysed images as presets. Client: Itamar Gilboa (earlier docs say Benjamin Gijzel; that was wrong). No contract signed; he sells screenshots of the parent-colour pie chart and wants the tool exclusive. **Decision 2026-11-15:** two tracks sharing one colour library — v1 is Itamar's app (fixed, half-baked ideas out, corrections and light training in; branch `v1`), v2 is Hiren's own product (research, accounts, deeper learning; branch `V2`). Long-term goal: which colours evoke which moods in museum paintings.
 **Stack** · Nuxt 3 · Vue 3 · Tailwind · Netlify Functions · DO Spaces · chroma-js + ml-kmeans
-**Status** · 🟢 v2 arc — Track A done; VAMS read+write wired (`CMS_SOURCE=vams`), 22 presets migrated; **core rework Phases 1–3 on branch `V2`** (30 commits, plan in `docs/v2-core-audit-and-plan.md`): `color/` module, three swappable Comparers (a setting), versioned Parent Colour Sets on VAMS, Judgements from corrections and play mode, an Evaluation panel. Runs end to end against a **local VAMS** (`scripts/local-vams/setup.php`); the parent-set migration has run there, not yet on prod. Waiting on Hiren: prod `VAMS_API_KEY`, the VAMS seeder change (uncommitted in `~/Code/VAMS`), push. Next: collect judgements (Benjamin), Phase 4 naming-model Comparer, Phase 5 extraction.
-**Repo** · GitHub `Hersh3yy/image-colors` · **core rework on `V2`** (branched from `image-colors-v2` on 2026-10-30; rule: every commit functional on its own, one clear sentence each). `image-colors-v2` stays the VAMS-cutover base (tracks origin; merges to `main` when sure). VAMS side is already on VAMS `main`.
+**Status** · 🟢 Two tracks since 2026-11-15 (one shared colour library later). **v1 — Itamar's app, branch `v1`:** private behind a server-checked login, uploads take only real images, one matching seam (CIEDE2000 Strategy + "learn from my corrections" Decorator), grouping and naming unified, play mode and leftovers out, corrections and Training in. Plan and what is left: `docs/v1-plan.md` (go live, clean the bucket, workshop). **v2 — Hiren's product, branch `V2`:** Phases 1–3 of `docs/v2-core-audit-and-plan.md`. Both run against a local VAMS; nothing pushed, prod untouched.
+**Repo** · GitHub `Hersh3yy/image-colors` · branches: **`v1`** (Itamar's app; becomes `main` when it goes live) · **`V2`** (Hiren's product; research) · `image-colors-v2` (VAMS-cutover base, superseded by both) · `main` (what Netlify serves today). Rule for both work branches: every commit functional on its own, one clear sentence each.
 **Hosting** · Netlify · files on the `bengijzel` DO Spaces bucket · content on VAMS (prod DB; VAMS write routes await deploy)
 **ClickUp** · list `901507464634`
-**Last assessed** · 2026-11-12
+**Last assessed** · 2026-11-15
 
 ---
 
@@ -192,6 +192,11 @@ v2 sequence, in Hiren's order (2026-10-01). Each a sitting or two; research befo
 ---
 
 ## Diary
+
+### 2026-11-15 — two tracks; v1 cleaned up
+- Client is Itamar Gilboa (docs said Benjamin; corrected). No contract; he sells pie-chart screenshots and wants the tool exclusive. Decision: v1 for him, v2 as Hiren's product, one colour library shared later.
+- Branch `v1` cut from `V2`, 8 commits: one matching seam (CIEDE2000 behind the Strategy registry, learning from corrections as a Decorator + Settings switch; OKLab and the judgement comparer stay on V2); grouping only by parent colour and names only from the colour survey (HSL family and grayscale rules gone); **login** (signed HttpOnly cookie, required by presets/upload/parent-sets/judgements) and **upload hardening** (real images only, 10 MB, clean names) — the public access token is gone, which is what let anyone upload and got the site flagged; play mode out, Evaluation → Training; half-built leftovers removed; two bugs found in the browser fixed (presets not loading after login, re-match not updating the settings card).
+- Verified on local VAMS end to end, test correction removed. 132 tests, build green. Left: go live, clean the bucket, workshop — see `docs/v1-plan.md`.
 
 ### 2026-11-12 — local VAMS, the migration for real, Phase 3
 - No production key to hand, so everything now runs locally: VAMS served from the working tree on :8787 (launch config `vams-local`), a dedicated local user `image-colors-dev@vams.test` with its own key and its own copy of the 22 presets / 173 images (`scripts/local-vams/setup.php` writes `.env`; the key is never printed), the app with its functions on :8899 (`image-colors-netlify`).
