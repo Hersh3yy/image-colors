@@ -31,6 +31,43 @@ Verified against a local VAMS:
 
 Test data was removed again.
 
+## Local test pass against the live site (2026-11-15)
+
+The live site (coloranalyzer.art, `main`) was walked through read-only first. Then every flow it offers was run on local v1, against the local VAMS:
+
+| Flow | Live | Local v1 |
+|---|---|---|
+| Get in | `?access=` token in the URL | Password login; without it, the page and every function refuse (401), the old token included |
+| Preset list and loading | 22 presets | 22 presets, images load |
+| Overall analysis, per-image chart, table, grid/list | Works | Works; parent-colour groups instead of HSL families; survey names |
+| Colours needing attention | Always 0 | Lists near-ties and far matches, with the reason |
+| Improve Match (correction) | Changes the row in memory only | Changes the row, is stored as a correction, and survives Save Changes and a reload |
+| Save Changes | Strapi | Works: preset updated, image count unchanged (173) |
+| Save as New, then Delete Preset | Strapi | Both work; back to 22 presets / 173 images |
+| Reanalyze | Icon-only button | Works, now labelled |
+| Screenshot board | Works; the controls panel covers it | Works; nothing covers it; Download labelled |
+| Zoom image, enlarge chart | Works | Works |
+| Parent colours: edit, JSON editor, reset | Works (editing a default corrupted the list) | Works; plus saved versions, derive, re-match |
+| Settings and reset | Works | Works; "Learn from my corrections" switch |
+| Training | none | Shows corrections and whether learning helps |
+| Upload a new image and analyse | Works | Analysis works |
+| Save a new upload as a preset | Works | **Could not be tested**: this Mac has no Spaces keys, so the upload answers 500 ("Resolved credential object is not valid"). The app now says so in one clear line |
+| Log out | none | Works |
+
+Found and fixed during the pass. The first two are also wrong on the live site today:
+- the per-image Screenshot, Delete and Reanalyze buttons, and Download, had no labels, and Reanalyze had no icon;
+- the floating controls panel covered the screenshot board and other windows;
+- a failed save gave a doubled, unclear message and retried refusals;
+- the presets did not load right after logging in.
+
+Not covered locally:
+- uploading to Spaces, which needs the keys;
+- the Download file of the screenshot, which I did not click;
+- the real production data (local VAMS holds a copy of it);
+- the Netlify production settings.
+
+The first live deploy should check exactly these: one new upload saved as a preset, and one Download.
+
 ## Left for v1
 
 1. **Go live.** Seed the VAMS entry types on prod: the `judgement` type, and `source_image_url` optional. That change is uncommitted in `~/Code/VAMS`, and pushing VAMS `main` deploys. Then run `scripts/migrate-parent-sets.mjs --apply` on prod. Set Netlify env: `APP_PASSWORD`, `APP_SESSION_SECRET`, `CMS_SOURCE=vams`, `VAMS_API_KEY`; remove `PRESET_ACCESS_TOKEN` and `NUXT_PUBLIC_PRESET_ACCESS_TOKEN`. Merge `v1` into `main` (Netlify deploys `main`) and smoke-test.
