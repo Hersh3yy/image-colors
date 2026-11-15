@@ -24,7 +24,7 @@ export { marginProblematicRule, summarizeMatches };
  * @param {Object|Array} parents   a Parent Colour Set, or the legacy [{ name, hex }] list
  * @param {Object} [options]
  * @param {string} [options.comparerId]           default 'deltaE2000'
- * @param {Object} [options.comparerOptions]      passed to the comparer (e.g. { judgements } for the judgement-aware one)
+ * @param {Object} [options.comparerOptions]      { judgements }: corrections to learn from (none: the plain metric)
  * @param {Object} [options.problematic]          { maxDistance, minMargin } for the Assignment
  * @param {Function} [options.isProblematic]      which matches go to the review list
  *                                                (default: the distance-and-margin rule)

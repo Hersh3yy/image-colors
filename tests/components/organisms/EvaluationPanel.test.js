@@ -15,7 +15,7 @@ describe('EvaluationPanel', () => {
     const wrapper = mount(EvaluationPanel, { props: { isVisible: true, images } })
     await flushPromises()
     expect(wrapper.get('[data-testid="evaluation-empty"]').text()).toMatch(/No judgements have been made against this set yet/)
-    expect(wrapper.get('[data-testid="evaluation-onscreen"]').findAll('tbody tr')).toHaveLength(3)
+    expect(wrapper.get('[data-testid="evaluation-onscreen"]').findAll('tbody tr')).toHaveLength(2)
     expect(wrapper.text()).toContain('2 distinct colours from 1 image')
     expect(wrapper.text()).toContain('Human colour names v1 — 1') // recorded against another set: listed, not counted
   })
@@ -32,11 +32,11 @@ describe('EvaluationPanel', () => {
     expect(wrapper.get('[data-testid="evaluation-counts"]').text()).toBe('4 judgements')
     expect(wrapper.text()).toContain('(3 from play, 1 from corrections) · 2 participants')
     const rows = wrapper.get('[data-testid="evaluation-table"]').findAll('tbody tr')
-    expect(rows).toHaveLength(3)
+    expect(rows).toHaveLength(2)
     expect(rows[0].text()).toContain('CIEDE2000 nearest prototype')
     expect(rows[0].text()).toContain('in use')
     expect(rows[0].text()).toContain('75%') // white, black, red agree; dark-red does not
-    expect(rows[2].text()).toContain('on colours it has not seen')
+    expect(rows[1].text()).toContain('predicted from the other corrections only')
     expect(wrapper.get('[data-testid="evaluation-verdict"]').text()).toMatch(/Too few judgements/)
     expect(wrapper.text()).toContain('People agree with each other on 0% of 1 pairs')
     expect(wrapper.text()).toMatch(/people say\s*Dark Red,\s*the machine says\s*Red/)

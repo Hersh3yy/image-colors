@@ -101,7 +101,6 @@
             <h4 class="text-sm font-medium mb-1">Distance</h4>
             <div class="grid grid-cols-2 gap-2">
               <div>ΔE₀₀ (CIEDE2000):</div><div>{{ colorInfo.distances.deltaE.toFixed(2) }}</div>
-              <div>OKLab (×100):</div><div>{{ colorInfo.distances.oklab.toFixed(2) }}</div>
             </div>
           </div>
         </div>
@@ -126,7 +125,7 @@ import { ref, computed } from 'vue';
 import { useColorUtils } from '@/composables/useColorUtils';
 import { useJudgements } from '@/composables/useJudgements';
 import { useParentColors } from '@/composables/useParentColors';
-import { hexToLab, deltaE2000, oklabDistance } from '@/color/space';
+import { hexToLab, deltaE2000 } from '@/color/space';
 
 const props = defineProps({
   isVisible: { type: Boolean, default: false },
@@ -169,7 +168,6 @@ const colorInfo = computed(() => {
       system: { hex: props.match.parent.hex, lab: hexToLab(props.match.parent.hex) },
       distances: {
         deltaE: deltaE2000(props.match.color, props.match.parent.hex),
-        oklab: oklabDistance(props.match.color, props.match.parent.hex),
       },
     };
   } catch (error) {

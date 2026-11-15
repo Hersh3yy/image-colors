@@ -46,26 +46,19 @@ describe('matchColors', () => {
   })
 })
 
-describe('matchColors with another Comparer', () => {
-  it('uses the comparer it is asked for and stamps the result with it', () => {
-    const { comparer, colors } = matchColors(analyzed, css32, { comparerId: 'oklab' })
-    expect(comparer).toEqual({ id: 'oklab', version: 1 })
-    expect(colors[0].parent.id).toBe('white')
-  })
-
-  it('hands judgements to a comparer that uses them: a near-tie settled by people is not listed for review', () => {
+describe('matchColors learning from corrections', () => {
+  it('hands the corrections to the comparer: a near-tie the person already settled is not listed for review', () => {
     const set = [{ name: 'Light', hex: '#C0C0C0' }, { name: 'Dark', hex: '#404040' }]
     const grey = [{ color: '#787878', percentage: 100 }] // Dark by 2.5 ΔE
     const plain = matchColors(grey, set, { problematic: { maxDistance: 100, minMargin: 3 } })
     expect(plain.colors[0].parent).toMatchObject({ id: 'dark', problematic: true, reasons: ['margin'] })
-    const judged = matchColors(grey, set, {
-      comparerId: 'deltaE2000+judgements',
+    const learning = matchColors(grey, set, {
       comparerOptions: { judgements: [{ hex: '#797979', parentId: 'light' }, { hex: '#777777', parentId: 'light' }] },
       problematic: { maxDistance: 100, minMargin: 3 },
     })
-    expect(judged.comparer).toEqual({ id: 'deltaE2000+judgements', version: 1 })
-    expect(judged.colors[0].parent).toMatchObject({ id: 'light', decidedBy: 'judgements', problematic: false })
-    expect(judged.problematicMatches).toEqual([])
+    expect(learning.comparer).toEqual({ id: 'deltaE2000+corrections', version: 1 })
+    expect(learning.colors[0].parent).toMatchObject({ id: 'light', decidedBy: 'judgements', problematic: false })
+    expect(learning.problematicMatches).toEqual([])
   })
 })
 

@@ -11,9 +11,6 @@ export const normalizeHex = (value) => chroma(value).hex().toUpperCase();
 /** CIELAB [L, a, b] (D65, same constants as the extraction pipeline). */
 export const hexToLab = (hex) => chroma(hex).lab();
 
-/** OKLab [L, a, b] with L in 0..1. */
-export const hexToOklab = (hex) => chroma(hex).oklab();
-
 /** CIELAB [L, a, b] -> canonical hex (clipped to sRGB). */
 export const labToHex = (lab) => chroma.lab(...lab).hex().toUpperCase();
 
@@ -26,13 +23,3 @@ export const toColor = (value) => chroma(value);
  * Accepts hex strings or chroma objects.
  */
 export const deltaE2000 = (a, b) => chroma.deltaE(a, b);
-
-/**
- * Euclidean distance in OKLab, scaled by 100 so the numbers live on roughly the
- * same scale as ΔE₀₀ (black to white = 100). Accepts hex strings or chroma objects.
- */
-export const oklabDistance = (a, b) => {
-  const [l1, a1, b1] = chroma(a).oklab();
-  const [l2, a2, b2] = chroma(b).oklab();
-  return 100 * Math.hypot(l1 - l2, a1 - a2, b1 - b2);
-};

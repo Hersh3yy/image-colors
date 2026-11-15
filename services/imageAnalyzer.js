@@ -32,6 +32,7 @@ export const settingsToAnalysisOptions = (settings = {}) => {
     minParentMargin: settings.minParentMargin ?? 2,        // ΔE₀₀, 0-10
     // Which Comparer assigns a colour to a parent (color/comparers); unknown ids fall back.
     comparerId: isComparerId(settings.comparerId) ? settings.comparerId : DEFAULT_COMPARER_ID,
+    learnFromCorrections: Boolean(settings.learnFromCorrections),
   };
   if (settings.reproducibleRuns) options.seed = REPRODUCIBLE_SEED;
   return options;
@@ -50,7 +51,7 @@ export const settingsToAnalysisOptions = (settings = {}) => {
  * @param {File|Blob} imageBlob - The image file or blob to analyze
  * @param {Array} parentColors - Array of parent colors to match extracted colors against
  * @param {Object} settings - Analysis Settings (or already-built options)
- * @param {Object} [context] - what a Comparer may need beyond the set: { judgements }
+ * @param {Object} [context] - { judgements }: the corrections made against the set, used when learnFromCorrections is on
  * @returns {Object} - Analysis result including matched colors and metadata
  */
 export const analyzeImage = async (
@@ -74,7 +75,7 @@ export const analyzeImage = async (
     // minParentMargin) — both in ΔE₀₀.
     const matchedColors = matchColors(analyzedColors, parentColors, {
       comparerId: options.comparerId,
-      comparerOptions: { judgements: context.judgements || [] },
+      comparerOptions: { judgements: options.learnFromCorrections ? context.judgements || [] : [] },
       problematic: { maxDistance: options.maxParentDistance, minMargin: options.minParentMargin }
     });
 
@@ -91,6 +92,7 @@ export const analyzeImage = async (
         maxParentDistance: options.maxParentDistance,
         minParentMargin: options.minParentMargin,
         comparerId: options.comparerId,
+        learnFromCorrections: options.learnFromCorrections,
         reproducibleRuns: options.seed !== undefined,
         seed: options.seed
       },

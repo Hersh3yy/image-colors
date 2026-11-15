@@ -15,9 +15,9 @@ describe('useAnalysisSettings', () => {
     await nextTick()
     expect(b.settings.value.k).toBe(9)
     expect(stored().k).toBe(9)
-    a.settings.value.comparerId = 'oklab'
+    a.settings.value.learnFromCorrections = true
     await nextTick()
-    expect(stored().comparerId).toBe('oklab')
+    expect(stored().learnFromCorrections).toBe(true)
   })
 
   it('updateSettings validates, and applying the same settings again does not replace the object', async () => {

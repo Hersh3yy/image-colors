@@ -29,9 +29,9 @@ describe('rematchImage', () => {
     expect(typeof out.metadata.averageConfidence).toBe('number')
   })
 
-  it('re-matches with the comparer it is given', () => {
-    const out = rematchImage(legacyImage, human32, { comparerId: 'oklab' })
-    expect(out.metadata.comparer).toEqual({ id: 'oklab', version: 1 })
+  it('re-matches learning from corrections when it is given some', () => {
+    const out = rematchImage(legacyImage, human32, { comparerOptions: { judgements: [{ hex: '#826644', parentId: 'olive' }] } })
+    expect(out.metadata.comparer).toEqual({ id: 'deltaE2000+corrections', version: 1 })
   })
 
   it('re-matching twice keeps the original legacyParent', () => {

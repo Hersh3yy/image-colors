@@ -56,6 +56,7 @@ const props = defineProps({
 // Results saved before the Comparer was a setting were all made with the default.
 const comparerLabel = computed(() => {
   const id = props.analysisSettings?.comparerId || DEFAULT_COMPARER_ID;
-  return listComparers().find((c) => c.id === id)?.label || id;
+  const label = listComparers().find((c) => c.id === id)?.label || id;
+  return props.analysisSettings?.learnFromCorrections ? `${label}, learning from corrections` : label;
 });
 </script>

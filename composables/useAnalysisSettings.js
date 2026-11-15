@@ -23,8 +23,10 @@ export const defaultSettings = {
   maxParentDistance: 15,     // flag a colour further than this from its parent (5-30)
   minParentMargin: 2,        // flag a near-tie: runner-up parent closer than this (0-10)
 
-  // Which Comparer assigns a colour to a parent colour (see color/comparers)
+  // Which metric assigns a colour to a parent colour (see color/comparers), and
+  // whether it learns from the corrections made against the active parent set
   comparerId: DEFAULT_COMPARER_ID,
+  learnFromCorrections: false,
 };
 
 const num = (value, fallback) => (typeof value === 'number' && !Number.isNaN(value) ? value : fallback);
@@ -49,7 +51,10 @@ export const validateSettingsRanges = (settings) => {
   validated.maxParentDistance = Math.max(5, Math.min(30, num(validated.maxParentDistance, defaultSettings.maxParentDistance)));
   validated.minParentMargin = Math.max(0, Math.min(10, num(validated.minParentMargin, defaultSettings.minParentMargin)));
 
-  // An unknown Comparer (renamed, removed, or a typo in an old payload) falls back to the default
+  // The judgement-aware comparer became a switch: keep the choice of whoever had picked it
+  if (validated.comparerId === 'deltaE2000+judgements') validated.learnFromCorrections = true;
+  validated.learnFromCorrections = Boolean(validated.learnFromCorrections);
+  // An unknown metric (renamed, removed, or a typo in an old payload) falls back to the default
   validated.comparerId = isComparerId(validated.comparerId) ? validated.comparerId : DEFAULT_COMPARER_ID;
 
   // Drop settings that no longer exist (older localStorage payloads carried them)

@@ -57,7 +57,7 @@
                 <td class="py-2 pr-4 text-right tabular-nums text-gray-400">{{ row.margin === null ? '—' : `±${pct(row.margin)}` }}</td>
                 <td class="py-2 pr-4 text-right tabular-nums">{{ pct(row.top3Agreement) }}</td>
                 <td class="py-2 text-gray-400">
-                  <template v-if="row.heldOut">on colours it has not seen (leave one colour out){{ row.decidedByJudgements ? `; people settled ${pct(row.decidedByJudgements)} of them` : '' }}</template>
+                  <template v-if="row.heldOut">each colour predicted from the other corrections only{{ row.decidedByJudgements ? `; corrections decided ${pct(row.decidedByJudgements)} of them` : '' }}</template>
                   <template v-else>directly on all {{ row.n }}</template>
                 </td>
               </tr>
@@ -105,7 +105,7 @@
             </tr>
           </tbody>
         </table>
-        <p v-if="report.onScreen.length" class="mt-1 text-xs text-gray-400">{{ hexes.length }} distinct colours from {{ images.length }} image{{ images.length === 1 ? '' : 's' }}. OKLab distances are on their own scale (×100).</p>
+        <p v-if="report.onScreen.length" class="mt-1 text-xs text-gray-400">{{ hexes.length }} distinct colours from {{ images.length }} image{{ images.length === 1 ? '' : 's' }}.</p>
       </section>
 
       <section v-if="otherSets.length">
@@ -166,8 +166,13 @@ const pct = (x) => (x === null || x === undefined ? '—' : `${Math.round(x * 10
 const verdictText = computed(() => {
   const { state, comparerId } = report.value.verdict;
   if (state === 'too-few') return `Too few judgements to tell the comparers apart yet (${report.value.judgementCount}). ${MIN_JUDGEMENTS_FOR_VERDICT} gives a first read, a few hundred a reliable one.`;
-  if (state === 'ahead') return `${report.value.rows.find((r) => r.id === comparerId)?.label} agrees with people more often than CIEDE2000, by more than the noise: a candidate to become the default.`;
-  if (state === 'no-difference') return 'No comparer is reliably ahead of CIEDE2000 on these judgements.';
+  if (state === 'ahead') {
+    const row = report.value.rows.find((r) => r.id === comparerId);
+    return row?.learns
+      ? 'Learning from your corrections gives your parent colour more often than the plain match, by more than the noise. Switch on “Learn from my corrections” in Settings.'
+      : `${row?.label} agrees with the corrections more often than CIEDE2000, by more than the noise: a candidate to become the default.`;
+  }
+  if (state === 'no-difference') return 'Learning from the corrections does not yet give your parent colour reliably more often than the plain match.';
   return '';
 });
 

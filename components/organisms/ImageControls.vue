@@ -336,11 +336,11 @@
           <div class="space-y-4 bg-gray-50 p-4 rounded-lg">
             <h4 class="font-medium text-gray-700">Color Matching Settings</h4>
             <p class="text-xs text-gray-500">
-              Colours are extracted in CIELAB. The Comparer decides which parent colour each one belongs to.
+              Colours are extracted in CIELAB and matched to the nearest parent colour with CIEDE2000 (ΔE₀₀).
             </p>
             <div class="space-y-4">
-              <!-- Comparer -->
-              <div class="space-y-2">
+              <!-- Metric (only a choice when more than one is registered) -->
+              <div v-if="comparers.length > 1" class="space-y-2">
                 <label for="comparer-select" class="block text-sm font-medium text-gray-700">Comparer</label>
                 <select
                   id="comparer-select"
@@ -351,8 +351,22 @@
                     {{ comparer.label }}
                   </option>
                 </select>
+              </div>
+
+              <!-- Learning from corrections -->
+              <div class="space-y-2">
+                <label class="flex items-center gap-2 text-sm font-medium text-gray-700">
+                  <input
+                    v-model="settings.learnFromCorrections"
+                    type="checkbox"
+                    class="rounded border-gray-300"
+                    data-testid="learn-from-corrections"
+                  />
+                  Learn from my corrections
+                </label>
                 <p class="text-xs text-gray-500">
-                  Applies to new analyses and to “Re-match images”. The Evaluation panel shows which one agrees with people most often.
+                  When a colour is a near-tie between two parent colours, it follows the corrections you made on similar colours.
+                  It never overrides a clear match. The Training panel shows whether it helps. Applies to new analyses and to “Re-match images”.
                 </p>
               </div>
 

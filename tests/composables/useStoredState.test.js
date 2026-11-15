@@ -40,10 +40,10 @@ describe('state that lives in localStorage survives a server-rendered page load'
   beforeEach(() => { localStorage.clear(); __resetNuxtState() })
 
   it('analysis settings: a stored k is kept instead of being reset to the default and written back', () => {
-    localStorage.setItem('image-analysis-settings', JSON.stringify({ ...defaultSettings, k: 7, comparerId: 'oklab' }))
+    localStorage.setItem('image-analysis-settings', JSON.stringify({ ...defaultSettings, k: 7, learnFromCorrections: true }))
     serverRendered('analysisSettings', { ...defaultSettings })
     const { settings } = useAnalysisSettings()
-    expect(settings.value).toMatchObject({ k: 7, comparerId: 'oklab' })
+    expect(settings.value).toMatchObject({ k: 7, learnFromCorrections: true })
     expect(JSON.parse(localStorage.getItem('image-analysis-settings')).k).toBe(7) // the immediate watcher stored what was loaded
   })
 

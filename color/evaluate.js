@@ -158,35 +158,33 @@ export const margin95 = (agreement, n) => {
 export const MIN_JUDGEMENTS_FOR_VERDICT = 30;
 
 /**
- * Everything the Evaluation panel shows for one Parent Colour Set, in one pure
- * call: each registered Comparer's agreement with the judgements made against
- * that set (held out for comparers built from judgements), how often people
- * agree with each other, where people and the default comparer differ most,
- * and how the comparers differ on a set of colours (the images on screen).
+ * Everything the Training panel shows for one Parent Colour Set, in one pure
+ * call: for every registered metric, how often it gives the parent the person
+ * gave, as it is and when it learns from the other corrections (held out:
+ * each colour is predicted without its own corrections). Plus where the person
+ * and the plain metric differ most, and what learning changes on the images on
+ * screen.
  *
  * @param {Object} input
  * @param {Object} input.parentSet
  * @param {Array}  [input.judgements]  [{ hex, parentId, participant, source }] made against the set
- * @param {Array}  [input.hexes]       colours to compare the comparers on
+ * @param {Array}  [input.hexes]       colours to compare on
  */
 export const buildEvaluationReport = ({ parentSet, judgements = [], hexes = [] }) => {
-  const defs = listComparers();
-  const rows = defs.map((def) => {
-    const result = def.usesJudgements
-      ? leaveOneColourOut((training) => createComparer(def.id, parentSet, { judgements: training }), judgements)
-      : evaluateComparer(createComparer(def.id, parentSet), judgements);
-    return {
-      id: def.id,
-      label: def.label,
-      baseline: def.id === DEFAULT_COMPARER_ID,
-      heldOut: Boolean(def.usesJudgements),
-      n: result.n,
-      agreement: result.agreement,
-      top3Agreement: result.top3Agreement,
-      margin: margin95(result.agreement, result.n),
-      ...(def.usesJudgements ? { decidedByJudgements: result.decidedByJudgements } : {}),
-    };
-  });
+  const rows = [];
+  for (const def of listComparers()) {
+    const plain = evaluateComparer(createComparer(def.id, parentSet), judgements);
+    rows.push({
+      id: def.id, label: def.label, learns: false, baseline: def.id === DEFAULT_COMPARER_ID, heldOut: false,
+      n: plain.n, agreement: plain.agreement, top3Agreement: plain.top3Agreement, margin: margin95(plain.agreement, plain.n),
+    });
+    const learned = leaveOneColourOut((training) => createComparer(def.id, parentSet, { judgements: training }), judgements);
+    rows.push({
+      id: `${def.id}+corrections`, label: `${def.label}, learning from corrections`, learns: true, baseline: false, heldOut: true,
+      n: learned.n, agreement: learned.agreement, top3Agreement: learned.top3Agreement, margin: margin95(learned.agreement, learned.n),
+      decidedByJudgements: learned.decidedByJudgements,
+    });
+  }
 
   const baseline = rows.find((r) => r.baseline);
   const n = judgements.length;
@@ -197,6 +195,10 @@ export const buildEvaluationReport = ({ parentSet, judgements = [], hexes = [] }
     const ahead = leader && !leader.baseline && leader.agreement - baseline.agreement > Math.max(leader.margin || 0, baseline.margin || 0);
     verdict = ahead ? { state: 'ahead', comparerId: leader.id } : { state: 'no-difference', comparerId: null };
   }
+
+  const comparersOnScreen = rows.map((r) => (r.learns
+    ? createComparer(r.id.replace(/\+corrections$/, ''), parentSet, { judgements })
+    : createComparer(r.id, parentSet)));
 
   return {
     parentSet: { id: parentSet.id, version: parentSet.version, name: parentSet.name },
@@ -211,7 +213,7 @@ export const buildEvaluationReport = ({ parentSet, judgements = [], hexes = [] }
     interRater: interRaterAgreement(judgements),
     confusions: n ? topConfusions(evaluateComparer(createComparer(DEFAULT_COMPARER_ID, parentSet), judgements), parentSet) : [],
     onScreen: hexes.length
-      ? compareComparers(defs.map((def) => createComparer(def.id, parentSet, { judgements })), hexes).map((r, i) => ({ ...r, label: defs[i].label }))
+      ? compareComparers(comparersOnScreen, hexes).map((r, i) => ({ ...r, label: rows[i].label }))
       : [],
   };
 };

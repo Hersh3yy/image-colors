@@ -175,7 +175,7 @@ const { parentColors, updateParentColors, activeParentSet } = useParentColors();
 // Color Feedback System
 const colorFeedback = useColorFeedback();
 
-// Judgements made against the active set: what a judgement-aware Comparer reads.
+// Corrections made against the active set: what the comparer learns from when that is switched on.
 const { all: allJudgements, loadJudgements } = useJudgements();
 const setJudgements = computed(() => judgementsForSet(allJudgements.value, activeParentSet.value));
 
@@ -307,7 +307,7 @@ const handleRematch = () => {
   const settings = analysisSettings?.settings?.value || {};
   const rematched = rematchImages(images, activeParentSet.value, {
     comparerId: settings.comparerId,
-    comparerOptions: { judgements: setJudgements.value },
+    comparerOptions: { judgements: settings.learnFromCorrections ? setJudgements.value : [] },
     problematic: { maxDistance: settings.maxParentDistance ?? 15, minMargin: settings.minParentMargin ?? 2 }
   });
   if (activePreset.value) activePresetImages.value = rematched;

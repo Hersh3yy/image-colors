@@ -4,10 +4,10 @@ import { createComparer, listComparers, DEFAULT_COMPARER_ID } from '@/color/comp
 import { css32 } from '@/color/parentSets/css32'
 
 describe('comparers', () => {
-  it('registers ΔE₀₀ (default), OKLab and the judgement-aware comparer', () => {
+  it('registers one metric, CIEDE2000, as the default', () => {
     expect(DEFAULT_COMPARER_ID).toBe('deltaE2000')
-    expect(listComparers().map((c) => c.id).sort()).toEqual(['deltaE2000', 'deltaE2000+judgements', 'oklab'])
-    expect(() => createComparer('nope', css32)).toThrow(/Unknown comparer/)
+    expect(listComparers()).toEqual([{ id: 'deltaE2000', version: 1, label: 'CIEDE2000 nearest prototype' }])
+    expect(() => createComparer('oklab', css32)).toThrow(/Unknown comparer/)
     expect(() => createComparer('deltaE2000', { parents: [] })).toThrow()
   })
 
@@ -21,13 +21,5 @@ describe('comparers', () => {
       expect(ranked[0].distance).toBeCloseTo(brute[0].d, 10)
       expect(ranked.every((r, i) => i === 0 || r.distance >= ranked[i - 1].distance)).toBe(true)
     }
-  })
-
-  it('oklab ranks ascending and carries the set it was built for', () => {
-    const comparer = createComparer('oklab', css32)
-    const ranked = comparer.rank('#FFFFFF')
-    expect(ranked[0].parentId).toBe('white')
-    expect(ranked[0].distance).toBe(0)
-    expect(comparer).toMatchObject({ id: 'oklab', parentSetId: 'css-32', parentSetVersion: 0 })
   })
 })
