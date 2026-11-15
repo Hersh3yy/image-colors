@@ -19,7 +19,7 @@
     </div>
     
     <!-- Maximize button -->
-    <button @click="isMaximized = true"
+    <button @click="isMaximized = true" aria-label="Enlarge the chart"
       class="absolute right-2 top-2 z-10 rounded-lg bg-white/80 p-2 shadow-sm hover:bg-white">
       <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
         stroke-width="2">
@@ -39,7 +39,7 @@
         <!-- Modal content -->
         <div class="absolute inset-4 rounded-lg bg-white p-4 shadow-xl flex flex-col">
           <!-- Close button -->
-          <button @click="isMaximized = false"
+          <button @click="isMaximized = false" aria-label="Close the enlarged chart"
             class="absolute right-6 top-6 rounded-lg bg-white/80 p-2 shadow-sm hover:bg-gray-100 z-10">
             <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" viewBox="0 0 24 24" fill="none"
               stroke="currentColor" stroke-width="2">

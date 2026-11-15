@@ -6,7 +6,8 @@
     @click="$emit('click', $event)"
   >
     <AtomsBaseIcon v-if="icon && iconPosition === 'left'" :name="icon" :size="iconSize" />
-    {{ text }}
+    <!-- Label from the text prop or from the content between the tags (both are used). -->
+    <slot>{{ text }}</slot>
     <AtomsBaseIcon v-if="icon && iconPosition === 'right'" :name="icon" :size="iconSize" />
   </button>
 </template>

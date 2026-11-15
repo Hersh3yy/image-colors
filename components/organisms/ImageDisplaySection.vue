@@ -24,6 +24,7 @@
           variant="ghost"
           size="sm"
           icon="close"
+          aria-label="Close the zoomed image"
           class="absolute top-4 right-4 bg-white rounded-full"
           @click.stop="showZoomed = false"
         />

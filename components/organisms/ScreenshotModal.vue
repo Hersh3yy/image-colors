@@ -19,6 +19,7 @@
           variant="ghost"
           size="sm"
           icon="close"
+          aria-label="Close the screenshot"
           @click="$emit('close')"
         />
       </div>

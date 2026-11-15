@@ -15,6 +15,12 @@ describe('BaseButton', () => {
     expect(wrapper.classes()).toContain('text-white')
   })
 
+  it('shows a label given between the tags as well as one given as text (the per-image buttons and Download used the first and showed nothing)', () => {
+    const slotted = mount(BaseButton, { slots: { default: 'Reanalyze' } })
+    expect(slotted.text()).toBe('Reanalyze')
+    expect(mount(BaseButton, { props: { text: 'Download' } }).text()).toBe('Download')
+  })
+
   it('emits click event when clicked', async () => {
     const wrapper = mount(BaseButton, {
       props: {
