@@ -14,7 +14,7 @@
 
 <template>
   <div v-if="auth.authenticated === null" class="min-h-screen bg-gray-100"></div>
-  <OrganismsLoginScreen v-else-if="!auth.authenticated" @logged-in="startApp" />
+  <OrganismsLoginScreen v-else-if="!auth.authenticated" />
   <div v-else class="min-h-screen bg-gray-100">
     <!-- Header -->
     <OrganismsAppHeader ref="headerRef" @training="showEvaluation = true" @logout="logout" />
@@ -106,7 +106,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from "vue";
+import { ref, computed, onMounted, watch } from "vue";
 import { useImageAnalysis } from '@/composables/useImageAnalysis';
 import { usePresets } from '@/composables/usePresets';
 import { useAnalysisSettings } from '@/composables/useAnalysisSettings';
@@ -304,8 +304,13 @@ const handleRematch = () => {
     comparerOptions: { judgements: settings.learnFromCorrections ? setJudgements.value : [] },
     problematic: { maxDistance: settings.maxParentDistance ?? 15, minMargin: settings.minParentMargin ?? 2 }
   });
-  if (activePreset.value) activePresetImages.value = rematched;
-  else processedImages.value = rematched;
+  // The image's recorded settings follow the match it now shows.
+  const recorded = rematched.map((img) => ({
+    ...img,
+    analysisSettings: { ...(img.analysisSettings || {}), comparerId: img.metadata.comparer?.id?.replace(/\+corrections$/, '') || settings.comparerId, learnFromCorrections: Boolean(settings.learnFromCorrections) }
+  }));
+  if (activePreset.value) activePresetImages.value = recorded;
+  else processedImages.value = recorded;
   const set = activeParentSet.value;
   showNotification(
     `Re-matched ${images.length} image${images.length === 1 ? '' : 's'} against ${set.name} v${set.version}` +
@@ -362,8 +367,15 @@ const logout = async () => {
   await doLogout();
 };
 
-onMounted(async () => {
-  if (await checkLogin()) await startApp();
+// Load the data whenever this browser becomes logged in: on the first check,
+// and after the login screen (which unmounts the moment login succeeds, so it
+// cannot be relied on to tell us itself).
+watch(() => authState.value.authenticated, (now, before) => {
+  if (now && !before) startApp();
+});
+
+onMounted(() => {
+  checkLogin();
 });
 </script>
 
