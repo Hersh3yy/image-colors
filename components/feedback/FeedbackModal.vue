@@ -133,7 +133,7 @@ const props = defineProps({
   parentColors: { type: Array, required: true },
 });
 
-const emit = defineEmits(['close', 'feedback-submitted', 'save-match-preference']);
+const emit = defineEmits(['close', 'feedback-submitted']);
 
 const REASONS = [
   { id: 'too-dark', label: 'Too dark' },
@@ -229,7 +229,6 @@ const submitFeedback = () => {
   } catch (error) {
     console.warn('Correction applied, but not recorded as a judgement:', error.message);
   }
-  emit('save-match-preference', { originalColor: props.match.color, matchedColor: userCorrection.value.parentHex });
   emit('feedback-submitted', feedback);
   close();
 };

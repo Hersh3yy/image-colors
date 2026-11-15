@@ -16,7 +16,6 @@
     :parent-colors="parentColors"
     @close="closeFeedbackModal"
     @feedback-submitted="onFeedbackSubmitted"
-    @save-match-preference="$emit('save-match-preference', $event)"
   />
 </template>
 
@@ -33,8 +32,7 @@ const props = defineProps({
 
 const emit = defineEmits([
   'notification',
-  'feedback-submitted',
-  'save-match-preference'
+  'feedback-submitted'
 ]);
 
 /**
@@ -44,8 +42,7 @@ const emit = defineEmits([
 const {
   isFeedbackModalVisible,    // Whether feedback modal is visible
   showFeedbackModal,         // Show feedback modal function
-  closeFeedbackModal,        // Close feedback modal function
-  handleFeedbackSubmitted    // Handle feedback submission
+  closeFeedbackModal         // Close feedback modal function
 } = useFeedback();
 
 // Track the current color match being given feedback on
@@ -72,9 +69,6 @@ const onFeedbackSubmitted = (feedback) => {
   
   // Forward to parent
   emit('feedback-submitted', feedback);
-  
-  // Also pass to the default handler from the hook
-  handleFeedbackSubmitted(feedback);
 };
 
 // Public API

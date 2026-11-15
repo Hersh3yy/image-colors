@@ -93,7 +93,6 @@
       :parent-colors="parentColors"
       @notification="showNotification"
       @feedback-submitted="handleFeedbackSubmitted"
-      @save-match-preference="colorFeedback.handleSaveMatchPreference"
     />
 
     <!-- Training: does learning from the corrections give his parent colour more often? -->

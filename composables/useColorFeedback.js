@@ -128,9 +128,6 @@ export function useColorFeedback() {
       );
     }
     
-    // Force DOM updates for any currently rendered components
-    updateDOMColorMatch(feedback, targetImage);
-    
     console.log('Color match updated successfully');
     
     // Show appropriate notification
@@ -150,67 +147,10 @@ export function useColorFeedback() {
   // One confidence curve for the whole app (color/confidence.js).
   const calculateConfidence = confidenceFromDistance;
 
-  /**
-   * Update DOM elements to reflect color match changes
-   * @param {Object} feedback - Feedback data
-   * @param {Object} targetImage - Target image object
-   */
-  const updateDOMColorMatch = (feedback, targetImage) => {
-    if (typeof document === 'undefined') return;
-    
-    setTimeout(() => {
-      // The timer can outlive the page it was started on.
-      if (typeof document === 'undefined') return;
-      // Get access to all ImageAnalysisResult components rendered in the DOM
-      const resultComponents = document.querySelectorAll('.image-analysis-result');
-      console.log(`Found ${resultComponents.length} ImageAnalysisResult components in DOM`);
-      
-      // Try to update any components that need updating
-      resultComponents.forEach(component => {
-        const imageNameEl = component.querySelector('.image-name');
-        if (imageNameEl && imageNameEl.textContent === targetImage.name) {
-          console.log('Found matching ImageAnalysisResult component to update');
-          
-          // Force DOM update for table cells with this color
-          const colorCells = component.querySelectorAll(`[data-color="${feedback.originalColor}"]`);
-          colorCells.forEach(cell => {
-            const parentNameCell = cell.parentElement.querySelector('.parent-name');
-            if (parentNameCell) {
-              parentNameCell.textContent = feedback.correction.parentName;
-              console.log('Updated parent name cell content');
-            }
-            
-            const parentColorCell = cell.parentElement.querySelector('.parent-color');
-            if (parentColorCell) {
-              parentColorCell.style.backgroundColor = feedback.correction.parentHex;
-              console.log('Updated parent color cell background');
-            }
-          });
-        }
-      });
-    }, 100); // Small delay to ensure Vue has updated the DOM
-  };
-
-  /**
-   * Handle saving match preferences
-   * @param {Object} preference - The match preference to save
-   */
-  const handleSaveMatchPreference = (preference) => {
-    // Check if we have valid data
-    if (!preference || !preference.originalColor || !preference.matchedColor) {
-      console.warn('Invalid match preference data:', preference);
-      return;
-    }
-    
-    // For now we're just logging this, but we could save to a user-specific preferences store
-    console.log('Match preference saved:', preference);
-  };
-
   return {
     selectedImage,
     handleSelectImage,
     handleColorFeedback,
-    updateCurrentColorMatch,
-    handleSaveMatchPreference
+    updateCurrentColorMatch
   };
 }
