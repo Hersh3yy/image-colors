@@ -17,7 +17,7 @@
   <OrganismsLoginScreen v-else-if="!auth.authenticated" @logged-in="startApp" />
   <div v-else class="min-h-screen bg-gray-100">
     <!-- Header -->
-    <OrganismsAppHeader ref="headerRef" @play="showPlay = true" @evaluate="showEvaluation = true" @logout="logout" />
+    <OrganismsAppHeader ref="headerRef" @training="showEvaluation = true" @logout="logout" />
     
     <!-- Status Bar -->
     <MoleculesAppStatus 
@@ -96,14 +96,7 @@
       @save-match-preference="colorFeedback.handleSaveMatchPreference"
     />
 
-    <!-- Play mode: sort colours into parent colours; every answer is a Judgement -->
-    <OrganismsPlayMode
-      :is-visible="showPlay"
-      :images="currentImages"
-      @close="showPlay = false"
-    />
-
-    <!-- Evaluation: do the comparers agree with the judgements people made? -->
+    <!-- Training: does learning from the corrections give his parent colour more often? -->
     <OrganismsEvaluationPanel
       :is-visible="showEvaluation"
       :images="currentImages"
@@ -189,7 +182,6 @@ const setJudgements = computed(() => judgementsForSet(allJudgements.value, activ
  */
 const headerRef = ref(null);
 const feedbackManagerRef = ref(null);
-const showPlay = ref(false);
 const showEvaluation = ref(false);
 
 /**

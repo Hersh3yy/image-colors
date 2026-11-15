@@ -20,18 +20,11 @@
           <h1 class="text-2xl font-bold text-gray-900">Color Analyzer</h1>
           <div class="flex items-center gap-2">
             <button
-              @click="$emit('play')"
-              class="px-3 py-1.5 bg-blue-600 text-white text-sm rounded hover:bg-blue-700"
-              title="Sort colours into parent colours — every answer is kept as a judgement"
-            >
-              Sort colours
-            </button>
-            <button
-              @click="$emit('evaluate')"
+              @click="$emit('training')"
               class="px-3 py-1.5 bg-gray-100 text-gray-800 text-sm rounded border border-gray-300 hover:bg-gray-200"
-              title="Do the comparers agree with people? Reads every judgement made against the active parent colours"
+              title="How well the app learns from your corrections"
             >
-              Evaluation
+              Training
             </button>
             <button @click="$emit('logout')" class="px-2 py-1.5 text-sm text-gray-500 hover:text-gray-800" title="Log out of this browser">
               Log out
@@ -46,7 +39,7 @@
 <script setup>
 import { ref } from 'vue';
 
-defineEmits(['play', 'evaluate', 'logout']);
+defineEmits(['training', 'logout']);
 
 const notification = ref({ message: "", type: "success" });
 

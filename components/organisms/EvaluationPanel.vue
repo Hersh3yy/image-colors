@@ -1,12 +1,12 @@
 <!--
-  EvaluationPanel.vue — do the Comparers agree with people?
+  EvaluationPanel.vue — "Training": does the app learn from the corrections?
 
-  Reads every Judgement made against the active Parent Colour Set and shows,
-  per registered Comparer, how often it would have given the parent a person
-  gave (held out for the comparer that is built from judgements). Also: how
-  often people agree with each other, where people and the default comparer
-  differ most, and how the comparers differ on the images on screen.
-  A comparer becomes the default only when this panel says it is ahead.
+  Reads every correction made against the active Parent Colour Set and shows
+  how often the plain match gives the parent colour the person chose, and how
+  often it does when it learns from the other corrections (each colour is
+  predicted without its own correction, so the number is honest). Also where
+  the person and the plain match differ most, and what learning changes on the
+  images on screen.
 -->
 <template>
   <div
@@ -14,20 +14,19 @@
     class="fixed inset-0 z-50 bg-gray-900 text-white flex flex-col"
     role="dialog"
     aria-modal="true"
-    aria-label="Evaluation of the comparers"
+    aria-label="Training: learning from corrections"
   >
     <header class="flex flex-wrap items-center justify-between gap-3 px-6 py-3 border-b border-gray-700">
       <div>
-        <h2 class="text-lg font-semibold">Evaluation</h2>
+        <h2 class="text-lg font-semibold">Training</h2>
         <p class="text-xs text-gray-400">
           {{ report.parentSet.name }} v{{ report.parentSet.version }} ·
-          <span data-testid="evaluation-counts">{{ report.judgementCount }} judgement{{ report.judgementCount === 1 ? '' : 's' }}</span>
-          <template v-if="report.judgementCount"> ({{ report.bySource.play }} from play, {{ report.bySource.review }} from corrections) · {{ report.participants }} participant{{ report.participants === 1 ? '' : 's' }}</template>
+          <span data-testid="evaluation-counts">{{ report.judgementCount }} correction{{ report.judgementCount === 1 ? '' : 's' }}</span>
         </p>
       </div>
       <div class="flex items-center gap-2 text-sm">
         <span v-if="status.loading" class="text-gray-400">Loading…</span>
-        <span v-else-if="status.error" class="text-amber-400" title="Judgements could not be read from VAMS; showing what this browser holds">offline: {{ status.error }}</span>
+        <span v-else-if="status.error" class="text-amber-400" title="Corrections could not be read from VAMS; showing what this browser holds">offline: {{ status.error }}</span>
         <button @click="refresh" class="px-3 py-1 rounded border border-gray-600 hover:bg-gray-800">Refresh</button>
         <button @click="$emit('close')" class="px-3 py-1 rounded bg-gray-700 hover:bg-gray-600">Close</button>
       </div>
@@ -35,15 +34,15 @@
 
     <main class="flex-1 overflow-auto p-6 space-y-8 max-w-4xl w-full mx-auto">
       <section>
-        <h3 class="font-medium mb-2">Agreement with people</h3>
+        <h3 class="font-medium mb-2">How often it gives your parent colour</h3>
         <p v-if="!report.judgementCount" class="text-sm text-gray-300" data-testid="evaluation-empty">
-          No judgements have been made against this set yet. Use “Sort colours” for a round, or correct a match on an image: every answer shows up here.
+          No corrections have been made against this set of parent colours yet. Use “Improve Match” on a colour of an image: every correction is kept and shows up here.
         </p>
         <template v-else>
           <table class="w-full text-sm" data-testid="evaluation-table">
             <thead class="text-left text-gray-400">
               <tr>
-                <th class="py-1 pr-4 font-normal">Comparer</th>
+                <th class="py-1 pr-4 font-normal">Match</th>
                 <th class="py-1 pr-4 font-normal text-right">Same parent</th>
                 <th class="py-1 pr-4 font-normal text-right">± (95 %)</th>
                 <th class="py-1 pr-4 font-normal text-right">In its top 3</th>
@@ -64,21 +63,17 @@
             </tbody>
           </table>
           <p class="mt-3 text-sm" data-testid="evaluation-verdict" :class="report.verdict.state === 'ahead' ? 'text-green-300' : 'text-gray-300'">{{ verdictText }}</p>
-          <p class="mt-1 text-sm text-gray-300">
-            <template v-if="report.interRater.pairs">People agree with each other on {{ pct(report.interRater.agreement) }} of {{ report.interRater.pairs }} pairs of answers about the same colour. No comparer should be expected to beat that.</template>
-            <template v-else>No colour has been judged by two people yet, so there is no ceiling to compare against.</template>
-          </p>
         </template>
       </section>
 
       <section v-if="report.confusions.length">
-        <h3 class="font-medium mb-2">Where people and CIEDE2000 differ most</h3>
+        <h3 class="font-medium mb-2">Where your corrections and the plain match differ most</h3>
         <ul class="space-y-1 text-sm">
           <li v-for="pair in report.confusions" :key="`${pair.human.id}-${pair.machine.id}`" class="flex items-center gap-2">
             <span class="w-4 h-4 rounded border border-gray-600" :style="{ backgroundColor: pair.human.hex || 'transparent' }"></span>
-            people say <span class="font-medium">{{ pair.human.name }}</span>,
+            you said <span class="font-medium">{{ pair.human.name }}</span>,
             <span class="w-4 h-4 rounded border border-gray-600" :style="{ backgroundColor: pair.machine.hex || 'transparent' }"></span>
-            the machine says <span class="font-medium">{{ pair.machine.name }}</span>
+            the match said <span class="font-medium">{{ pair.machine.name }}</span>
             <span class="text-gray-400">— {{ pair.count }}×</span>
           </li>
         </ul>
@@ -86,12 +81,12 @@
 
       <section>
         <h3 class="font-medium mb-2">On the images on screen</h3>
-        <p v-if="!report.onScreen.length" class="text-sm text-gray-300">Load a preset or analyse an image to see how the comparers differ on real colours.</p>
+        <p v-if="!report.onScreen.length" class="text-sm text-gray-300">Load a preset or analyse an image to see what learning would change on real colours.</p>
         <table v-else class="w-full text-sm" data-testid="evaluation-onscreen">
           <thead class="text-left text-gray-400">
             <tr>
-              <th class="py-1 pr-4 font-normal">Comparer</th>
-              <th class="py-1 pr-4 font-normal text-right">Differs from CIEDE2000</th>
+              <th class="py-1 pr-4 font-normal">Match</th>
+              <th class="py-1 pr-4 font-normal text-right">Differs from the plain match</th>
               <th class="py-1 pr-4 font-normal text-right">Mean distance to parent</th>
               <th class="py-1 font-normal text-right">Near-ties (&lt; 3)</th>
             </tr>
@@ -109,7 +104,7 @@
       </section>
 
       <section v-if="otherSets.length">
-        <h3 class="font-medium mb-2">Judgements made against other sets</h3>
+        <h3 class="font-medium mb-2">Corrections made against other sets of parent colours</h3>
         <ul class="text-sm text-gray-300 space-y-1">
           <li v-for="other in otherSets" :key="other.key">{{ other.name }}<template v-if="other.version !== null"> v{{ other.version }}</template> — {{ other.count }}</li>
         </ul>
@@ -165,7 +160,7 @@ const pct = (x) => (x === null || x === undefined ? '—' : `${Math.round(x * 10
 
 const verdictText = computed(() => {
   const { state, comparerId } = report.value.verdict;
-  if (state === 'too-few') return `Too few judgements to tell the comparers apart yet (${report.value.judgementCount}). ${MIN_JUDGEMENTS_FOR_VERDICT} gives a first read, a few hundred a reliable one.`;
+  if (state === 'too-few') return `Too few corrections to tell yet (${report.value.judgementCount}). About ${MIN_JUDGEMENTS_FOR_VERDICT} give a first read, a few hundred a reliable one.`;
   if (state === 'ahead') {
     const row = report.value.rows.find((r) => r.id === comparerId);
     return row?.learns

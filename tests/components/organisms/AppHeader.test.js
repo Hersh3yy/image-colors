@@ -3,15 +3,13 @@ import { mount } from '@vue/test-utils'
 import AppHeader from '@/components/organisms/AppHeader.vue'
 
 describe('AppHeader', () => {
-  it('carries the two actions that open play mode and the evaluation', async () => {
+  it('carries Training and Log out', async () => {
     const wrapper = mount(AppHeader)
     const buttons = wrapper.findAll('header button')
-    expect(buttons.map((b) => b.text())).toEqual(['Sort colours', 'Evaluation', 'Log out'])
+    expect(buttons.map((b) => b.text())).toEqual(['Training', 'Log out'])
     await buttons[0].trigger('click')
     await buttons[1].trigger('click')
-    await buttons[2].trigger('click')
-    expect(wrapper.emitted('play')).toHaveLength(1)
-    expect(wrapper.emitted('evaluate')).toHaveLength(1)
+    expect(wrapper.emitted('training')).toHaveLength(1)
     expect(wrapper.emitted('logout')).toHaveLength(1)
   })
 
