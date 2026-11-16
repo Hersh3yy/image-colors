@@ -181,7 +181,8 @@ const handleDelete = async () => {
         await emit('delete')
         showDeleteModal.value = false
     } catch (error) {
-        toast?.error('Failed to delete preset')
+        // app.vue shows the notification (handleDeletePreset)
+        console.error('Delete preset failed:', error)
     } finally {
         isDeleting.value = false
     }
@@ -193,9 +194,9 @@ const handleReanalyze = async (image, index) => {
     try {
         analyzingIndex.value = index
         await emit('reanalyze', image)
-        toast?.success('Image reanalyzed successfully')
     } catch (error) {
-        toast?.error('Failed to reanalyze image')
+        // app.vue shows the error (handleReanalysis)
+        console.error('Reanalyze failed:', error)
     } finally {
         analyzingIndex.value = -1
     }
@@ -221,9 +222,9 @@ const handleSaveAsNewConfirm = async () => {
         })
         showSaveAsNewModal.value = false
         newPresetName.value = ''
-        toast?.success('New preset created successfully')
     } catch (error) {
-        toast?.error('Failed to create new preset')
+        // app.vue shows the notification (handleSaveAsPreset)
+        console.error('Save as new failed:', error)
     }
 }
 </script>
