@@ -49,7 +49,7 @@ Where things are:
 - **`V2`** = Hiren's own product (research: play mode, more comparers, evaluation), pushed. It still has the old public `?access` token; port v1's security commit before V2 is ever deployed.
 - **`image-colors-v2`** = the old base (superseded; its 2026-11-06 research is merged into both). **`main`** = what Netlify serves today (coloranalyzer.art, `?access=` token).
 - Rule for both branches: every commit works on its own and says what it does in one sentence. Never run `nuxt build` while the dev server is up (it kills netlify dev).
-- The VAMS seeder change for v1 (a `judgement` entry type, `source_image_url` optional) is on VAMS `main`. The prod DB still needs `php artisan db:seed --class=ImageColorsSeeder` before v1 goes live.
+- The VAMS seeder change for v1 (a `judgement` entry type, `source_image_url` optional) is committed on the old laptop's VAMS `main` but **not pushed** (pushing VAMS `main` deploys). It travels as `docs/vams-image-colors-seeder.patch`: in `~/Code/VAMS` run `git am ~/Code/image-colors/docs/vams-image-colors-seeder.patch`, then push when you are ready to deploy. Production also needs `php artisan db:seed --class=ImageColorsSeeder` before v1 goes live.
 
 Run everything locally (no production key needed):
 ```bash

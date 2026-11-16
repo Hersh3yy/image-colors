@@ -1,0 +1,97 @@
+From d49a545d7bcfed5d3a8db97be7962c7160ecf9f8 Mon Sep 17 00:00:00 2001
+From: Hiren B <hirenbudhrani@gmail.com>
+Date: Mon, 16 Nov 2026 21:43:29 +0100
+Subject: [PATCH] Image Colors seeder: add the judgement entry type and make
+ processed-image source_image_url optional
+
+Judgements are corrections made in the Image Colors app (one entry each,
+recorded against a parent-colour list). 27 of the 173 migrated images have no
+source URL; with the field required, every API update of them was rejected.
+Run on prod before Image Colors v1 goes live:
+php artisan db:seed --class=ImageColorsSeeder
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ database/seeders/ImageColorsSeeder.php | 46 ++++++++++++++++++++++++--
+ 1 file changed, 43 insertions(+), 3 deletions(-)
+
+diff --git a/database/seeders/ImageColorsSeeder.php b/database/seeders/ImageColorsSeeder.php
+index 19c00a7..03985a2 100644
+--- a/database/seeders/ImageColorsSeeder.php
++++ b/database/seeders/ImageColorsSeeder.php
+@@ -29,13 +29,14 @@
+ class ImageColorsSeeder extends Seeder
+ {
+     /** Entry-type slugs this project owns. */
+-    public const SLUGS = ['parent-colors', 'preset', 'processed-image'];
++    public const SLUGS = ['parent-colors', 'preset', 'processed-image', 'judgement'];
+ 
+     public function run(): void
+     {
+         $this->seedParentColors();
+         $this->seedPreset();
+         $this->seedProcessedImage();
++        $this->seedJudgement();
+         $this->grantToItamar();
+     }
+ 
+@@ -104,7 +105,10 @@ private function seedProcessedImage(): void
+                 'field_config' => [
+                     ['name' => 'preset', 'type' => 'entry_relation', 'label' => 'Preset', 'required' => true, 'entry_type_slug' => 'preset', 'min' => 1, 'max' => 1],
+                     ['name' => 'parent_colors', 'type' => 'entry_relation', 'label' => 'Parent colour list used', 'required' => false, 'entry_type_slug' => 'parent-colors', 'min' => 0, 'max' => 1],
+-                    ['name' => 'source_image_url', 'type' => 'text', 'label' => 'Source image URL', 'required' => true],
++                    // Optional: 27 of the 173 migrated images never had a stored source
++                    // (the analysis outlived the upload). Required here made every API
++                    // update of those entries fail validation.
++                    ['name' => 'source_image_url', 'type' => 'text', 'label' => 'Source image URL', 'required' => false],
+                     // [{ color, percentage, parent:{...}, pantone:{...} }, ...]
+                     ['name' => 'colors', 'type' => 'json', 'label' => 'Palette + matches', 'required' => true],
+                     ['name' => 'analysis_settings', 'type' => 'json', 'label' => 'Analysis settings', 'required' => true],
+@@ -117,7 +121,43 @@ private function seedProcessedImage(): void
+     }
+ 
+     /**
+-     * Grant the three slugs to Itamar Gilboa (the project's client), on top of
++     * One person's statement of which parent colour a colour belongs to, made in
++     * play mode or while reviewing an analysed image. The raw material for
++     * measuring whether a comparer agrees with people. The chosen parent is
++     * stored in full (id, name, hex) so a judgement stays readable even when
++     * the list it was made against is later edited or retired.
++     */
++    private function seedJudgement(): void
++    {
++        EntryType::updateOrCreate(
++            ['slug' => 'judgement'],
++            [
++                'name' => 'Judgement',
++                'description' => 'A person\'s statement that a colour belongs to a parent colour, recorded against a parent-colour list version. The entry title is "hex → parent name".',
++                'is_active' => true,
++                'field_config' => [
++                    ['name' => 'swatch_hex', 'type' => 'text', 'label' => 'Colour (hex)', 'required' => true, 'summary' => true],
++                    ['name' => 'chosen_parent_id', 'type' => 'text', 'label' => 'Chosen parent id', 'required' => true],
++                    ['name' => 'chosen_parent_name', 'type' => 'text', 'label' => 'Chosen parent', 'required' => true, 'summary' => true],
++                    ['name' => 'chosen_parent_hex', 'type' => 'text', 'label' => 'Chosen parent (hex)', 'required' => true],
++                    // What the comparer had put first; equal to the chosen id when the person agreed.
++                    ['name' => 'suggested_parent_id', 'type' => 'text', 'label' => 'Parent the comparer suggested', 'required' => false],
++                    ['name' => 'comparer', 'type' => 'text', 'label' => 'Comparer (id@version)', 'required' => false],
++                    ['name' => 'parent_colors', 'type' => 'entry_relation', 'label' => 'Parent colour list judged against', 'required' => false, 'entry_type_slug' => 'parent-colors', 'min' => 0, 'max' => 1],
++                    // { id, version, name } - also covers built-in and unsaved lists, which have no entry.
++                    ['name' => 'parent_set', 'type' => 'json', 'label' => 'Parent set (id, version, name)', 'required' => false],
++                    ['name' => 'source', 'type' => 'select', 'label' => 'Source', 'required' => true, 'summary' => true, 'options' => ['play', 'review']],
++                    ['name' => 'participant', 'type' => 'text', 'label' => 'Participant (pseudonym)', 'required' => false, 'summary' => true],
++                    // { alternatives, margin, distance, image, preset, reason }
++                    ['name' => 'context', 'type' => 'json', 'label' => 'Context', 'required' => false],
++                ],
++            ]
++        );
++        $this->command->info('Entry type ready: judgement');
++    }
++
++    /**
++     * Grant the image-colors slugs to Itamar Gilboa (the project's client), on top of
+      * whatever permissions he already has. Creates the account only if missing.
+      */
+     private function grantToItamar(): void
+-- 
+2.53.0
+
