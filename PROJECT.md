@@ -41,15 +41,44 @@ node --env-file=.env scripts/migrate-parent-sets.mjs && node --env-file=.env scr
 ```
 The local dev user (`image-colors-dev@vams.test`) owns its own copy of the data; Itamar's local entries are untouched. Uploading a *new* image still needs the Spaces keys (`MY_AWS_*`).
 
-**Pick up on another machine (v2):**
+**Pick up on another machine (as of 2026-11-16).** Read this first; the assistant's notes stay on the old laptop.
+
+Where things are:
+- **Client is Itamar Gilboa** (older docs said Benjamin; wrong). Nothing signed. He sells screenshots of the parent-colour chart and wants the tool exclusive.
+- **`v1`** = Itamar's app, pushed. Login, one matching seam, cleaned up, tested locally against the live site. Plan and what is left: `docs/v1-plan.md`.
+- **`V2`** = Hiren's own product (research: play mode, more comparers, evaluation), pushed. It still has the old public `?access` token; port v1's security commit before V2 is ever deployed.
+- **`image-colors-v2`** = the old base (superseded; its 2026-11-06 research is merged into both). **`main`** = what Netlify serves today (coloranalyzer.art, `?access=` token).
+- Rule for both branches: every commit works on its own and says what it does in one sentence. Never run `nuxt build` while the dev server is up (it kills netlify dev).
+- The VAMS seeder change for v1 (a `judgement` entry type, `source_image_url` optional) is on VAMS `main`. The prod DB still needs `php artisan db:seed --class=ImageColorsSeeder` before v1 goes live.
+
+Run everything locally (no production key needed):
 ```bash
-git clone git@github.com:Hersh3yy/image-colors.git img-clrs && cd img-clrs
-git checkout image-colors-v2
-npm install && cp .env.example .env     # fill VAMS_API_KEY (itamar's VAMS key), set CMS_SOURCE=vams
-npx netlify-cli dev --port 8899 --target-port 3001 --command "npx nuxt dev --port 3001"
+# 0. Docker Desktop running; VAMS cloned next to this repo (~/Code/VAMS), composer install done
+cd ~/Code/VAMS && docker compose up -d postgres
+DB_HOST=127.0.0.1 php artisan migrate
+DB_HOST=127.0.0.1 php artisan db:seed --class=ImageColorsSeeder > /dev/null      # prints a key: keep it out of logs
+# local dev user + key + login written into image-colors/.env (no secrets printed)
+IMAGE_COLORS_ENV=~/Code/image-colors/.env DB_HOST=127.0.0.1 php artisan tinker --execute 'include "'$HOME'/Code/image-colors/scripts/local-vams/setup.php";'
+DB_HOST=127.0.0.1 php artisan strapi:import-image-colors --user=image-colors-dev@vams.test | tail -1   # the 22 presets / 173 images
+# serve VAMS on :8787 (local file storage)
+PHP_INI_SCAN_DIR=:docker/dev-php DB_HOST=127.0.0.1 APP_URL=http://127.0.0.1:8787 DO_SPACES_DRIVER=local DO_SPACES_LOCAL_ROOT=$PWD/public/local-spaces DO_SPACES_ENDPOINT=http://127.0.0.1:8787 DO_SPACES_BUCKET=local-spaces php artisan serve --host=127.0.0.1 --port=8787
+
+# 1. the app with its functions on :8899; open http://localhost:8899, password = APP_PASSWORD in .env
+cd ~/Code/image-colors && git checkout v1 && npm install
+node --env-file=.env scripts/migrate-parent-sets.mjs --apply      # stamp the images with a parent-colour set (dry run without --apply)
+npx netlify-cli dev --offline --no-open --port 8899 --target-port 3001 --command 'npx nuxt dev --port 3001'
 ```
-VAMS write API is live on `https://app.use-vams.me` (VAMS `main`), so `VAMS_BASE_URL` can stay default. Never run `nuxt build` while `nuxt dev` is up (wipes `.nuxt/dist`, kills Netlify CLI). Resume at B2 step 2 (see roadmap V1f).
-Gotcha before deploy (v1): set `APP_PASSWORD` + `APP_SESSION_SECRET` in Netlify and remove `PRESET_ACCESS_TOKEN` / `NUXT_PUBLIC_PRESET_ACCESS_TOKEN` (the login replaced them), and confirm the Netlify build command isn't `yarn` (yarn.lock was removed).
+To test uploads, add `MY_AWS_ACCESS_KEY_ID` and `MY_AWS_SECRET_ACCESS_KEY` (the Spaces key, from Netlify or DigitalOcean) to `.env`. They write to the real `bengijzel` bucket, so delete test images afterwards.
+
+For the Claude desktop app's browser pane, two launch configs go in `~/Code/.claude/launch.json` (not in git):
+```json
+{ "name": "vams-local", "runtimeExecutable": "bash", "port": 8787,
+  "runtimeArgs": ["-c", "cd ~/Code/VAMS && PHP_INI_SCAN_DIR=:docker/dev-php DB_HOST=127.0.0.1 APP_URL=http://127.0.0.1:8787 DO_SPACES_DRIVER=local DO_SPACES_LOCAL_ROOT=$HOME/Code/VAMS/public/local-spaces DO_SPACES_ENDPOINT=http://127.0.0.1:8787 DO_SPACES_BUCKET=local-spaces php artisan serve --host=127.0.0.1 --port=8787"] },
+{ "name": "image-colors-netlify", "runtimeExecutable": "bash", "port": 8899,
+  "runtimeArgs": ["-c", "cd ~/Code/image-colors && npx netlify-cli dev --offline --no-open --port 8899 --target-port 3001 --command 'npx nuxt dev --port 3001'"] }
+```
+
+Next steps for v1 (from `docs/v1-plan.md`): seed prod VAMS, run the migration on prod with Itamar's key, set the Netlify env (`APP_PASSWORD`, `APP_SESSION_SECRET`, `CMS_SOURCE=vams`, `VAMS_API_KEY`, Spaces keys; remove the two old token variables), merge `v1` into `main`, then check one login, one preset load and one save. Then clean the bucket of uploads strangers may have made.
 
 ## Status
 
