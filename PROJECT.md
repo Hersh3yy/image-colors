@@ -8,63 +8,120 @@
 
 # Image Colors — cockpit
 
-**What it is** · A Nuxt app that reads a painting, extracts its dominant colours, matches each to a parent colour and a Pantone reference, and saves sets of analysed images as presets. Client: the artist Benjamin Gijzel. Long-term goal: which colours evoke which moods in museum paintings.
-**Stack** · Nuxt 3 · Vue 3 · Tailwind · Netlify Functions · DO Spaces · chroma-js + ml-kmeans
-**Status** · 🟡 v2 arc, research sitting done — VAMS read+write wired (`CMS_SOURCE=vams`), 22 presets migrated, V1a + B2 step 1 landed. **The algorithm can be split from the app** (proven in plain Node) → new V2b. **V4 answered**: the learning stack is six attempts that never closed the loop; prune list = 5,807 lines + tfjs. One regression of mine (settings watcher loop) found and fixed today. Full findings: `docs/core-separation-and-audit.md`.
-**Repo** · GitHub `Hersh3yy/image-colors` · **working on `image-colors-v2`** (pushed, tracks `origin/image-colors-v2`; the only work branch — will one day become `main`, merge only when sure). VAMS side is already on VAMS `main`.
-**Hosting** · Netlify · files on the `bengijzel` DO Spaces bucket · content on VAMS (prod DB; VAMS write routes await deploy)
+**What it is** · A Nuxt app that reads a painting, finds its dominant colours, sorts each one under a parent colour and names it from a Pantone-like reference list, and saves sets of analysed paintings as presets. Client: the painter Itamar Gilboa (docs before 2026-11-15 say Benjamin Gijzel; that was wrong). Nothing is signed; Itamar sells screenshots of the parent-colour chart and wants the tool to stay exclusive. Two tracks since 2026-11-15: `v1` is Itamar's app, `V2` is Hiren's own product, and both are meant to share one colour library. Long-term question: which colours evoke which moods in museum paintings.
+**Stack** · Nuxt 3 · Vue 3 · Tailwind · Netlify Functions · DO Spaces · VAMS (Hiren's CMS) · chroma-js + ml-kmeans
+**Status** · 🟡 December sprint item is `V2b`, the colour library as its own package. `v1` and `V2` are green (134 and 128 tests, both builds) and pushed; neither is live. This checkout sits on the superseded `image-colors-v2`.
+**Repo** · GitHub `Hersh3yy/image-colors` · work branches `v1` (Itamar's app, becomes `main` at go-live) and `V2` (Hiren's product); `V2b` gets its own branch `feat/image-colors-core` cut from `v1`. This laptop's checkout is still on `image-colors-v2`, 38 commits behind `V2` (see Issues).
+**Hosting** · Netlify serves `main` (the old app with the `?access=` token) · files on the `bengijzel` DO Spaces bucket · content on VAMS (`app.use-vams.me`)
 **ClickUp** · list `901507464634`
-**Last assessed** · 2026-11-06
+**Last assessed** · 2026-12-01
+
+<!-- plain-words: the paragraph below feeds the Image Colors section on hiren.ninja -->
+In plain words: Image Colors looks at a photo of a painting and tells you which colours it is made of and how much of each. It then sorts every colour under a short list of main colours that the painter chose, like Ochre or Slate Grey, and gives it the nearest name from a large reference list of printing colours. The part that does the looking and sorting is now being lifted out of the app into a separate colour engine. You hand it the painting, the painter's main colours and the reference list, and it hands back the matches. When the painter disagrees with a match, they can write down a rule, "this shade is Ochre", and the engine follows that rule from then on. Nothing is guessed by a trained model. The painter's own rules decide.
 
 ---
 
 ## Run it
 
 ```bash
-npm install
-npx vitest run     # tests (green)
-npx nuxt build     # build (green)
-npm run dev        # local dev
+git checkout v1            # or V2; image-colors-v2 is the old base
+npm ci
+npx vitest run             # v1: 28 files, 134 tests green (2026-12-01); V2: 27 files, 128 tests
+npm run build              # green on both; never while the dev server is up, it wipes .nuxt and kills netlify dev
+npm run dev                # UI only; the functions 404, so no presets and no judgements
+npm run eval               # harness: Comparers on the corpus dump, Judgements, derive a Parent Colour Set
 ```
 
-**Pick up on another machine (v2):**
-```bash
-git clone git@github.com:Hersh3yy/image-colors.git img-clrs && cd img-clrs
-git checkout image-colors-v2
-npm install && cp .env.example .env     # fill VAMS_API_KEY (itamar's VAMS key), set CMS_SOURCE=vams
-npx netlify-cli dev --port 8899 --target-port 3001 --command "npx nuxt dev --port 3001"
-```
-VAMS write API is live on `https://app.use-vams.me` (VAMS `main`), so `VAMS_BASE_URL` can stay default. Never run `nuxt build` while `nuxt dev` is up (wipes `.nuxt/dist`, kills Netlify CLI). Resume at B2 step 2 (see roadmap V1f).
-Gotcha before deploy: set `PRESET_ACCESS_TOKEN` + `NUXT_PUBLIC_PRESET_ACCESS_TOKEN` in Netlify (the `'banana'` fallback is gone), and confirm the Netlify build command isn't `yarn` (yarn.lock was removed).
+The full local setup (a local VAMS on :8787 with its own copy of the 22 presets, the app with its functions on :8899, the parent-set migration) is written out on `v1` in the "Pick up on another machine" block of that branch's map and in `docs/v1-plan.md`. Those commands use `~/Code/VAMS` and `~/Code/image-colors`, the other laptop's paths. On this laptop they are `~/Documents/koala/VAMS` and `~/Documents/koala/img-clrs`. This laptop's VAMS does not have the `judgement` entry type yet: apply `docs/vams-image-colors-seeder.patch` from `v1` first (`git am`, in the VAMS repo), and do not push VAMS `main` unless you mean to deploy.
 
 ## Status
 
-Track A is complete: the test suite runs (it never did — `jest` under Vitest), the percentages are now counted in one colour space, every settings slider reaches the pipeline, and the public preset token + world-readable objects are locked down. The ML/feedback stack is untouched by request, pending a read of the audit. Persistence still writes to Strapi; the move to VAMS is the next big arc.
+The colour work moved on the other laptop between 2026-10-30 and 2026-11-16 and this checkout never followed. On `V2` the colour core already lives in `color/` (Parent Colour Sets with stable ids, Comparers behind a registry, Assignment with a margin, re-matching, an evaluation harness), the three learning stacks and TensorFlow are gone, and corrections are stored in VAMS as Judgements. `v1` was cut from `V2` for Itamar: a server-checked login, one metric, "learn from my corrections" as a Decorator, play mode out. Both are tested and build green on 2026-12-01, both are pushed, neither is deployed, and production VAMS has not been seeded for them. So `V2b` is smaller than the 2026-11-06 design says: most of the core is already framework-free, and the plain-Node probe shows exactly one alias import and two extension-less imports in the way.
 
 ## Issues
 
-Full detail in `docs/image-colors-atlas.html` and `docs/audit-*.md`.
-
 | Sev | Issue | Where |
 |---|---|---|
-| open | Two `colorUtils` define `calculateConfidence` with opposite meanings (score vs distance) | `services/colorUtils.js` · `composables/useColorUtils.js` |
-| open | "Color family" means two things (HSL hue bands vs matcher parent colours) | `components/molecules/ColorFamily*.vue` |
-| decide | Learning stack = six attempts (A–F) that never closed the loop; only the in-app override (F) is durable. Prune set measured: 5,807 lines + tfjs 141 MB / tfjs-node 351 MB. Decision is yours (roadmap V4). | `docs/core-separation-and-audit.md` B1 |
-| future | Pantone list has no recorded source/licence — needed before museum use | `assets/processed_colors.json` |
-| fixed | **Regression (mine, B2 step 1):** `ImageControls` deep-watched the now-shared `settings` and emitted; `app.vue` replaced `settings.value` → endless watcher loop on any slider move. Watcher removed 2026-11-06 (`9237251`). | `components/organisms/ImageControls.vue:654` |
-| open | `toast?.error(...)` on an **undeclared** `toast` → ReferenceError on delete-failure / reanalyze / save-as-new | `components/organisms/ActivePreset.vue:184-226` |
-| open | `BaseButton` has no `<slot>` and `text` is required → `ActionButtonGroup` labels and ScreenshotModal "Download" never render; `BaseIcon` has no `refresh` → Reanalyze is a blank button; `/icons/palette.svg` and `/api/placeholder` missing | `atoms/BaseButton.vue:101` · `ImageDisplaySection.vue:138` · `ImageControls.vue:549,595` |
-| open | `FeedbackModal` feeds a 0–100 confidence into the distance-bucketed `getConfidenceClass`/`Description` → confidence 85 reads "Poor match" in red | `components/feedback/FeedbackModal.vue:53-55` |
-| open | `node-fetch` required but not declared (transitive); `@tensorflow/tfjs-node`, `@testing-library/vue`, `prettier` have 0 references | `netlify/functions/feedback/feedback.js:3` · `package.json` |
-| open | Upload progress bars never show: `uploadStatus` is a per-call ref, `ImageControls` and `ActivePreset` each own a private copy | `composables/usePresets.js:28` |
-| housekeeping | Two untracked files sit in the tree: `deno.lock` (written by netlify-cli dev, not in `.gitignore`) and `docs/v2-analysis-kickoff.md` (uncommitted, names the superseded `v2-analysis-renewal` branch). Neither was ever tracked; leave, ignore, or commit the doc | repo root · `docs/` |
+| serious | This checkout is on `image-colors-v2`, which `V2` contains entirely; it is 38 commits behind `origin/V2` and 60 behind `origin/v1`. Its own 32 tests and build pass, but it still carries TensorFlow, the old matcher and the 2026-11-06 map. Nobody should build on it. Once this map is carried to `v1`, delete the branch (rule 3) | `git branch -a` |
+| serious | The public copy drafted for hiren.ninja names Benjamin Gijzel as the client and links coloranalyzer.info; the client is Itamar Gilboa, the `v1` plan names coloranalyzer.art, and Itamar wants the tool exclusive. Check with him before the Image Colors section goes public | `hiren-ninja/docs/revamp-copy.md:43,126-142` |
+| open | `color/reference.js` imports the Pantone list through the Nuxt alias `@/assets`. It is the only thing that stops `color/match.js` and `color/index.js` from loading in plain Node (probe, 2026-12-01). `V2b` step 3 | `color/reference.js:4` on `v1`/`V2` |
+| open | `services/colorAnalysis.js` and `services/imageAnalyzer.js` import without file extensions, so plain Node cannot load them; `imageAnalyzerSupport.js` loads fine | `V2b` steps 4 and 5 |
+| open | The VAMS seeder change `v1` needs (a `judgement` entry type, `source_image_url` optional) exists only as `docs/vams-image-colors-seeder.patch` on `v1`. This laptop's VAMS `main` still lists three Image Colors types and has `source_image_url` required. Prod needs it before `v1` goes live | `VAMS/database/seeders/ImageColorsSeeder.php:32,107` |
+| open | The 2026-11-16 merges into `v1` and `V2` dropped the `V2b` and `V1g` lines from both maps; their ClickUp tasks are still open. Restored here; carry them over when this map moves | `PROJECT.md` on `v1`, `V2` |
+| future | The Pantone-like list (`assets/processed_colors.json`, 432 KB, 2,310 entries) has no recorded source or licence. It must stay out of any published package; inject it | `assets/processed_colors.json` |
+| open | Server rendering buys this app nothing and caused two bugs (stored state reset on load, a hydration mismatch). Candidate `ssr: false`, Hiren's call: it changes the Netlify output | `nuxt.config.ts` |
+| open | Upload progress bars never show: `uploadStatus` is a per-call ref, so `ImageControls` and `ActivePreset` own private copies (still true on `v1`) | `composables/usePresets.js:28` |
+| open | VAMS throttles entries at 60 requests a minute per key; a 13-image save sits close to it | `VAMS/routes/api.php` |
+| housekeeping | Untracked `docs/v2-analysis-kickoff.md` (written 2026-09-10, never committed): a kickoff prompt for the old "v2 analysis" sitting. It names the dead branch `v2-analysis-renewal` and Benjamin as client, and its candidates (versioned parent list, OKLab option) were since done or planned on `V2`. Stale. Delete it or leave it; this session did not touch it | `docs/` |
+| housekeeping | Superseded branches still exist: local `tests-and-more-atomic-design-efforts` and `v2-analysis-renewal`, remote `refactored-for-modularity` and `simplify-and-add-machine-learning` (commands in the 2026-10-06 diary), and now `image-colors-v2` local and remote | `git branch -a` |
 
 ## Guide
 
-- **Pipeline**: `useImageAnalysis` → `imageAnalyzer.analyzeImage` (the Facade) → `colorAnalysis.getImageColors` (k-means in LAB, now counting pixels in LAB) → `colorMatcher.matchColors` (CIEDE2000). Settings map through `settingsToAnalysisOptions`.
-- **Vocabulary** (`CONTEXT.md`): keep the code's words — Preset, Processed Image, Analysis Settings, Parent Color, Pantone Match, Feedback, Knowledge Base. `reproducibleRuns` seed is opt-in (Hiren likes the RNG variation).
-- **Persistence** today: presets → Strapi via `netlify/functions/presets`; images/model → DO Spaces (`netlify/functions/shared/storage-config.js` centralises bucket/endpoint/URL). Moving to **VAMS** (see that project's cockpit).
-- **Design patterns** (`docs/design-patterns.md`): Knowledge Base = Decorator; persistence = Adapter/gateway; keep the Facade; avoid Strategy/Singleton/Builder/State.
+Branches: `main` is what Netlify serves today. `v1` is Itamar's app and the next `main`. `V2` is Hiren's product and research (play mode, OKLab, the judgement Comparer, the full Evaluation). `image-colors-v2` is the old base. Rule for both work branches: every commit works on its own and says what it does in one sentence.
+
+The pipeline on `v1` today. `useImageAnalysis` calls the Facade `services/imageAnalyzer.analyzeImage(blob, parentColors, settings, { judgements })`. `services/colorAnalysis.getImageColors` decodes the image on a canvas, samples pixels and runs k-means in CIELAB (`services/imageAnalyzerSupport.js`), then counts every pixel against the LAB centroids. `color/match.matchColors` names each colour from the reference list (`color/reference.js`, naming only, never grouping) and assigns it to a parent with a Comparer: CIEDE2000 from the registry in `color/comparers/index.js`, wrapped in the `withCorrections` Decorator when "Learn from my corrections" is on. `color/assign.assignColor` keeps the distance, the margin to the runner-up, the top three alternatives and the reasons a match goes to the review list.
+
+Where the lists come from today. Parent colours are Parent Colour Sets (`color/parentSet.js`, stable ids per parent): two built in (`css-32`, `human-32` in `color/parentSets/`), saved versions in VAMS `parent-colors` entries through `netlify/functions/parent-sets` and `useParentSets`, the working list in `useParentColors`. The Pantone-like list is a static import of `assets/processed_colors.json`. Judgements (a person's "this colour belongs to that parent") are VAMS `judgement` entries through `netlify/functions/judgements` and `useJudgements`, queued in the browser until VAMS confirms. All CMS traffic goes through the gateway `netlify/functions/shared/vams.js`.
+
+Vocabulary: keep the code's words (`CONTEXT.md` on `v1`): Preset, Processed Image, Analysis Settings, Parent Color, Pantone Match, plus the v2 words Parent Colour Set, Comparer, Assignment, Judgement, Evaluation. New with `V2b`: Override.
+
+```mermaid
+flowchart TD
+    UI["useImageAnalysis"] --> FAC["services/imageAnalyzer: analyzeImage"]
+    FAC --> EXT["services/colorAnalysis: canvas decode, k-means in LAB"]
+    FAC --> MATCH["color/match: matchColors"]
+    SETS["Parent Colour Set: built in, or VAMS parent-colors"] --> MATCH
+    MATCH --> CMP["Comparer registry: CIEDE2000"]
+    JUD["Judgements: VAMS judgement"] -.->|"learning on"| DEC["withCorrections: settles near ties"]
+    CMP --> DEC
+    MATCH --> ASG["assign: distance, margin, reasons"]
+    MATCH --> REF["color/reference: nearest Pantone name"]
+    PJ["assets/processed_colors.json via @/assets"] --> REF
+```
+
+What `V2b` changes: the colour core becomes one package that is handed every list instead of importing any.
+
+```mermaid
+flowchart LR
+    VAMS["VAMS: parent-colors with overrides, judgement"] --> APP["app: v1 now, V2 later"]
+    APP -->|"pixels, Parent Colour Set, reference list, judgements, overrides"| CORE["image-colors-core in packages/core"]
+    CORE -->|"Processed Image result, same shape as today"| APP
+```
+
+### Where the 2026-11-06 design and the code have drifted
+
+`docs/core-separation-and-audit.md` Part A was written on `image-colors-v2` and is still right about the shape (a workspace, lists injected, a browser adapter, a golden test). Its details are out of date against `v1` and `V2`:
+
+1. Base branch. The doc builds in `packages/core` on `image-colors-v2` and treats `main` as v1. Now `v1` is a branch of its own and the base for the package; `image-colors-v2` is superseded.
+2. The four service files. `services/colorMatcher.js` no longer exists; matching moved into `color/` (`match.js`, `assign.js`, `comparers/`, `reference.js`, `confidence.js`, `rematch.js`, `parentSet.js`, `names.js`, `evaluate.js`, about 1,800 lines with the built-in sets). `colorAnalysis.js`, `imageAnalyzer.js` and `imageAnalyzerSupport.js` are still in `services/`.
+3. The tfjs hook. Gone. `useColorMatcherService`, the learning stacks and both TensorFlow packages were removed on 2026-10-30 (`38e3786`, `8e4f672`). The build is 3.5 MB instead of 11.6 MB.
+4. The coupling that is left. `color/reference.js` imports `@/assets/processed_colors.json` (the Pantone list is still baked in, only from a new place), and two `services/` files import without extensions. Everything else in `color/` and `imageAnalyzerSupport.js` loads and runs in plain Node 24.
+5. Parent colours. The doc says they come from `data/colors.js` or localStorage and should become a parameter. They already are one: `matchColors` takes a Parent Colour Set or the legacy list, and sets are versioned in VAMS `parent-colors`. The doc's "`parent-colors` is empty" is true only of prod.
+6. The result contract. It grew. The doc freezes `parent: { name, hex, distance, confidence }` and `confidenceThreshold`; `v1` writes the shape below, and the golden test must freeze this one.
+7. Learning. The doc's Part B1 is still the history, but the conclusion has landed: corrections are Judgements in VAMS and the `withCorrections` Decorator (`v1`) or `deltaE2000+judgements` Comparer (`V2`) uses them for near ties, with nothing trained.
+8. `v1` and `V2` differ inside `color/`: `V2` has `comparers/oklab.js`, `comparers/withJudgements.js` and `play.js`; `v1` has `comparers/withCorrections.js` instead, and `evaluate.js`, `match.js`, `names.js`, `reference.js`, `space.js` differ. The package starts from `v1`; `V2` plugs its extras in later through a `registerComparer`.
+9. Publishing. The doc recommends public npm. Itamar's exclusivity wish came after it (2026-11-15); see the decision in `V2b`.
+
+The result `v1` produces today (`services/imageAnalyzer.js`, `color/assign.js`, `color/match.js`):
+
+```
+ProcessedImageResult = {
+  colors: [{ color (hex), percentage,
+             pantone: { name, code, hex, distance, confidence },
+             parent:  { id, name, hex, distance, confidence, margin,
+                        alternatives: [{ parentId, name, hex, distance }]  (top 3),
+                        problematic, reasons: ['distance' | 'margin'],
+                        decidedBy? ('judgements'), corrected? (set by a person) },
+             legacyParent? (stored images matched before parent ids) }],
+  analysisSettings: { colorSpace: 'lab', distanceMethod: 'deltaE', sampleSize, k, maxImageSize,
+                      maxIterations, maxParentDistance, minParentMargin, comparerId,
+                      learnFromCorrections, reproducibleRuns, seed },
+  metadata: { problematicMatches, averageConfidence, parentSet: { id, version },
+              comparer: { id, version }, timestamp }
+}
+```
+
+The UI reads `parent.distance` (18 places), `parent.hex` (15), `parent.name` (11), `metadata.problematicMatches` (8), `parent.margin` (6), `pantone.code` (5), `parent.alternatives` (4). Old saved images still carry `analysisSettings.confidenceThreshold`; `AnalysisSettingsCard` shows it only when present.
 
 ## Hard parts
 
@@ -138,34 +195,99 @@ Full detail in `docs/image-colors-atlas.html` and `docs/audit-*.md`.
 
 ## Roadmap — near future
 
-v2 sequence, in Hiren's order (2026-10-01). Each a sitting or two; research before any model work.
+### December sprint
+
+- [ ] V2b: extract the colour core as its own package, `image-colors-core`. It takes a painting's pixels (or colours already extracted), a Parent Colour Set, the Pantone-like list, and optional Judgements and Overrides, and gives back the matches in the result shape above. Build it from the steps below; background in `docs/core-separation-and-audit.md` Part A, read together with the drift list in Guide <!-- id:v2b cu:123kjkdpv08 -->
+
+  Each step is one commit that works on its own. Code changes start only after Hiren's green light.
+
+  1. Base. Cut `feat/image-colors-core` from `origin/v1`. Not from `image-colors-v2` (stale, still has TensorFlow) and not from `main`. Run `npm ci`, `npx vitest run` and `npm run build` before changing anything. Check: 28 files and 134 tests green, build green, as on 2026-12-01.
+  2. Workspace. Root `package.json` gets `"workspaces": ["packages/*"]`. `packages/core/package.json`: name `image-colors-core`, `"private": true` until the publish decision, `"type": "module"`, `exports` `"."` to `./src/index.js` and `"./browser"` to `./src/browser.js`, dependencies `chroma-js` and `ml-kmeans` only. Check: after `npm install`, `node -e "import('image-colors-core').then(m => console.log(Object.keys(m).length))"` from the repo root prints a number.
+  3. Move `color/`. `git mv color packages/core/src` so history follows. Two changes only. `reference.js` stops importing `@/assets/processed_colors.json`: a new `createReferenceIndex(list)` prepares the list once, `findClosestReferenceColor(hex, index)` takes it, and `matchColors` gets `options.referenceColors`; without a list, `pantone` is the empty field the code already returns when nothing matches. And the registry exports `registerComparer(meta, create)`, so `V2` can add OKLab and its judgement Comparer later without a fork. Check: `grep -rn "@/" packages/core` finds nothing; a test registers a dummy Comparer; the plain-Node probe loads every module.
+  4. Move the extraction maths. From `services/imageAnalyzerSupport.js` to `packages/core/src/extract.js`, with `.js` on every import: `samplePixels`, `rgbToLab`, `performKMeans`, `closestCentroidIndexLab`, `calculateColorPercentages`, `calculateAspectRatioFit`, `DEFAULT_MAX_IMAGE_SIZE`. Leave behind what nothing calls (`loadImageData`, `euclideanDistance`, `CHUNK_SIZE`, `COLOR_SPACES`, `SAMPLE_SIZE`; grep each first). The `setTimeout` chunking becomes an option, off by default in Node; logging goes through an optional `logger`, silent by default. Check: the probe's synthetic painting (60 % `#141E5A`, 30 % `#C89628`, 10 % `#F5F5F0`, seed 20260906) comes back as exactly those three colours and shares.
+  5. Facade on pixels. `src/analyze.js` holds `settingsToAnalysisOptions` (moved unchanged from `services/imageAnalyzer.js`) and `analyzePixels(pixels, { parentSet, referenceColors, judgements, overrides }, settings)`, which returns the result shape above. `src/browser.js` holds `blobToPixels(blob, { maxImageSize })` (today's `colorAnalysis.loadImageDataWithAlpha`) and `analyzeBlob(blob, lists, settings)`. Check: the cases in `tests/services/imageAnalyzer.test.js` pass against the new facade, and `grep -rn "document\|createImageBitmap" packages/core/src` finds `browser.js` only.
+  6. Golden test. `packages/core/test/golden.test.js`: a fixed pixel fixture, the seed, `human-32`, a five-entry reference list, two Judgements and two Overrides, and the exact expected result as JSON. Check: green; renaming or dropping any field of the result turns it red.
+  7. Overrides in the package (format below). `src/overrides.js`: `validateOverrides(parentSet, overrides)` returns `{ valid, skipped }`, and `assignColor` applies the winning override after the Comparer has ranked. Check: unit tests for an exact hex, an HSL range, a hue range across 0, a grey against a rule with `h`, the precedence order, an override for a parent that is not in the set (skipped and reported, never thrown), and the `decidedBy: "override"` marker.
+  8. Switch the app. `composables/useImageAnalysis.js` imports `analyzeBlob` from `image-colors-core/browser` and passes the Pantone list it loads from `assets/processed_colors.json`. The 21 `@/color/...` imports in 15 files (`grep -rn "@/color"`) and the two scripts in `scripts/` import `image-colors-core`. `color/` and `services/{colorAnalysis,imageAnalyzer,imageAnalyzerSupport}.js` are deleted. Check: vitest green with the same number of tests (some moved), `npm run build` green, `npm run eval` runs, and a browser pass on local VAMS: log in, load a preset, analyse one new image, re-match, one correction with "Learn from my corrections" on.
+  9. Overrides from VAMS. The `parent-colors` entry type gets a `json` field `overrides` (one line in VAMS `ImageColorsSeeder`, shipped together with the pending `judgement` patch so prod is seeded once), and `vams.js` passes `overrides` through `entryToParentSet` and `createParentSetInVams`. No editing UI in December: the first rules are written as JSON. Check: the gateway test against the fake VAMS round-trips a set with two overrides, and an analysis with that set shows `decidedBy: "override"` on the matching colour.
+  10. Package check. `npm pack --dry-run` in `packages/core`. Check: the list holds `src/`, `package.json` and a README, and no `processed_colors.json`. Nothing is published in December.
+
+  Overrides as data, the proposed format. One JSON object per rule, kept as a list:
+
+  ```json
+  [
+    { "id": "ochre-band", "parentId": "ochre",
+      "match": { "hsl": { "h": [35, 50], "s": [40, 100], "l": [25, 60] } },
+      "note": "these read as ochre to Itamar, not gold or tan", "createdAt": "2026-12-05T10:00:00Z" },
+    { "id": "c89628-tan", "parentId": "tan", "match": { "hex": "#C89628" } }
+  ]
+  ```
+
+  `parentId` is the stable id in the Parent Colour Set, never a name or a list position, the same rule Judgements follow. `match` holds exactly one of `hex` or `hsl`. A `hex` matches exactly, after normalising to upper-case six digits. An `hsl` rule uses CSS HSL: hue in degrees from 0 to 360, saturation and lightness in percent from 0 to 100, each written `[min, max]` and inclusive. Leave an axis out to accept all of it. A hue range whose min is larger than its max wraps through red, so `[340, 15]` covers the reds on both sides of 0. A grey has no hue (chroma returns `NaN`), so it never matches a rule that sets `h`; write rules for greys with `s` and `l` only. The package computes HSL from the hex with chroma and scales its 0 to 1 values to percent.
+
+  Which one wins, from strongest to weakest: a correction a person made on that colour of that image (`parent.corrected`, already kept by `rematchImage`); an exact `hex` override; the narrowest `hsl` override, measured as hue span times saturation span times lightness span; on equal width, the rule later in the list; then the Judgements Decorator for near ties; then the plain metric. So the probe's ochre `#C89628`, which CIEDE2000 gives to Gold at 10.0 with Tan at 10.2, goes to Tan under the second rule above, and every other colour between hue 35 and 50 goes to Ochre under the first, if the set has an Ochre.
+
+  How the result shows it: `parent.decidedBy: "override"` and `parent.overrideId: "ochre-band"`, next to the `decidedBy: "judgements"` that `v1` already writes. `distance` and `confidence` stay the real ΔE to the chosen parent, so a rule that fights the maths stays visible. `alternatives` keep the metric's own top three. The `margin` reason is dropped because a person decided, but the `distance` reason stays, so a rule that lands far from its anchor still shows up on the review list.
+
+  Where overrides live in VAMS: inside the `parent-colors` entry of the set they belong to, as a `json` field `overrides` next to `version`, `colors` and `notes`. A rule only means something against that set's parent ids, the set is already versioned, and every `processed-image` is already stamped with the set it was matched against (its `parent_colors` relation). That way any result can be traced back to the exact rules that decided it. The cost is that changing a rule saves a new set version, which is what you want for research. I weighed a separate `parent-color-override` entry type, one entry per rule like `judgement`: single edits are easier, but a result could then no longer be tied to the rules in force without a second version scheme. On prod, `parent-colors` holds no entries yet as far as any map records (VAMS map 2026-10-14; the migration that writes `human-32` has only run on a local VAMS). Not checked live.
+
+  Decision, recorded 2026-12-01: no learner in the package. Part B1 of `docs/core-separation-and-audit.md` counts six learning attempts between March and June 2025 (a knowledge-base library, a serverless pattern store, a batch processor, a TensorFlow matcher, play mode, the in-app correction), and only the last one ever kept a correction; the others never closed the loop, and the TensorFlow model was never even reachable. What works since then is data, not training: Judgements in VAMS and a Decorator that uses them only for near ties. Overrides add the painter's stated rules on top. A trained model stays research (`V7`). Hiren did not object to this in the planning chat of 2026-11-30.
+
+  Decisions for Hiren before the build session starts:
+  - Publish to public npm, to a private registry, or not at all. My recommendation is not at all in December: both consumers live in this repo, a workspace serves them, and Itamar wants the tool exclusive with nothing signed, so publishing the engine is a business question first. If a consumer outside this repo turns up, GitHub Packages (private) before public npm. This reverses the 2026-11-06 doc, which recommended public npm before the exclusivity wish was known.
+  - The overrides format and its home in `parent-colors`, as proposed above.
+  - `V4` before or after `V2b`: the question has gone away. `V4` (removing the dead learning code and TensorFlow) landed on `V2` on 2026-10-30 and is in `v1`. It only matters if someone builds from `image-colors-v2` or `main`, which still carry the tfjs hook in the matcher. Building from `v1`, as step 1 says, is the recommendation; the last few dead exports go in step 4.
+  - The base branch: `v1` (recommended, Itamar's app is the first consumer and the next to go live) or `V2`.
+
+### Parked until January
+
+Everything here is unchanged and waits until the sprint is over.
 
 - [ ] V1: clean up + implement atomic design across `components/` (atoms/molecules/organisms honest, dead code out) <!-- id:v1 cu:123kjkdm9kp -->
-- [x] V1a (mechanical, done 2026-10-01): typo `OverallAnalaysis`→`OverallAnalysis`; stray root `AlternativeMatches`→`molecules/`; oversized molecules promoted to organisms: `ColorDetailsTable` (390), `ColorFamilyBreakdown` (183), `ParentColors` (198) — tags + test paths updated, 32 tests green <!-- cu:123kjkdm9kq -->
 - [ ] V1b: real page layer — `layouts/default.vue` (header/status/toolbar/controls shell) + `pages/index.vue`; `app.vue` becomes `<NuxtLayout><NuxtPage/>` instead of a 396-line god component <!-- cu:123kjkdm9kr -->
 - [ ] V1c: `atoms/BaseModal` — 6 modals each hand-roll `fixed inset-0 … z-50` (one is `z-60`), mixed `isVisible`/`v-if`, no shared Escape/backdrop close; migrate `ColorEditModal`, `ScreenshotModal`, then the ML ones when V4 clears them <!-- cu:123kjkdm9kt -->
 - [ ] V1d: dedupe colour display — `ColorFamilyCompact` (155) vs `ColorFamilyBreakdown` (183) both take `colors: Array`; `ColorPercentages` / `ColorPercentageTooltip` / `ColorListItem` / `ColorCard` / `MobileColorGrid` overlap on one colour object; keep `atoms/ColorSwatch` as the atom they all compose <!-- cu:123kjkdm9ku -->
 - [ ] V1e: split `organisms/ImageControls` (675) into upload / settings-sliders / parent-colours pieces (needs `atoms/BaseSlider`, `atoms/BaseCard`) <!-- cu:123kjkdm9kv -->
 - [ ] V1f/B2 (step 1 done 2026-10-01): `parentColors` + `analysisSettings` are shared `useState` — the duplicate-instance bug is gone; `#app` aliased to `tests/mocks/nuxt-app.js` for Vitest. Step 2: same for presets/images, then `useNotifications` replaces the `headerRef.showNotification` bus; then the prop/emit plumbing can go. B2 comes **before** V1b — the layout can only own header/toolbar once state is shared <!-- cu:123kjkdm9kw -->
 - [ ] V1g: quick fixes from the 2026-11-06 audit (one sitting): undeclared `toast` in ActivePreset → notifications; `BaseButton` slot + `refresh` icon + `palette.svg` + `/api/placeholder`; `node-fetch` require; FeedbackModal confidence→distance bucket; delete the 0-ref files (3 MB `rainbow-to-pixels.png`, unused svgs, `server/`, stale READMEs) + three unused deps; `README.md` typo. List: `docs/core-separation-and-audit.md` B6 <!-- id:v1g cu:123kjkdpv09 -->
-  - ML stack untouched by design until V4: `feedback/`, `admin/`, `TrainModal`, `KnowledgeBaseModal`, `FeedbackManager`, `PlayModal` (1033). `DebugPanel` + `KnowledgeBaseManager` have **0 references** (dead) — delete only after V4 confirms
-- [ ] B1: one `color/` module — merge the two colorUtils; one `calculateConfidence` = score, rename the distance one <!-- id:b1 cu:123kjkdhp5u -->
+
+  Most of V1g landed on `v1` on 2026-11-15 and 2026-11-16 (the `toast`, the button labels, the Reanalyze icon, `palette.svg`; `node-fetch` went with the learning code). Check what is left against `v1` before January.
 - [ ] B2: a store (Pinia/useState) + one `useNotifications()`; kill the `headerRef.showNotification` bus and duplicate composable instances <!-- id:b2 cu:123kjkdhp5v -->
 - [ ] Rename the HSL "color family" grouping → Hue Group <!-- id:b3 cu:123kjkdhp5w -->
+
+  On `v1` the HSL family rules are gone (one grouping, by parent colour); `V2` still has `ColorFamilyBreakdown`.
 - [ ] V2: package-currency pass — `npm outdated`, patch/minor now, Nuxt 4 / Tailwind 4 / Vitest 5 behind the build+test check; one chart library, imported not CDN (today: Highcharts via CDN `<script>` in app.vue — note Highcharts is paid for commercial use). Candidates for Vue: vue-echarts, vue-chartjs, Unovis. TanStack Charts 1.0 (2026-10) is Grammar-of-Graphics, SVG-default, but ships React + vanilla-DOM entries only, no Vue adapter yet — watch, don't adopt; confirm it still runs <!-- id:b4 cu:123kjkdhp5x -->
-- [ ] V2b: extract `image-colors-core` — `packages/core` npm workspace holding the maths + matching + facade on pixels (framework-free, proven to run in plain Node), parent + Pantone lists injected not imported, tfjs hook removed from `colorMatcher`, `"type":"module"` + explicit extensions, golden test on the frozen result shape, `browser.js` adapter for Blob→pixels; app imports switched. Publish tagged versions when v1 (`main`) should share it. Design: `docs/core-separation-and-audit.md` Part A <!-- id:v2b cu:123kjkdpv08 -->
 - [ ] V3: audit `netlify/functions/*` — what each does, which are dead; pick the design patterns to apply (refactoring.guru; `docs/design-patterns.md`) <!-- id:v3 cu:123kjkdm9kx -->
-- [ ] V4: **answered** in `docs/core-separation-and-audit.md` Part B1 (six attempts A–F, what was wanted, what is salvageable). Remaining = the decision: prune A, C, D, `play.js`, both ML READMEs (5,807 lines + tfjs 141 MB / tfjs-node 351 MB in node_modules); keep F (in-app feedback override, the only durable path), KB viewer only if a palette-level override table replaces the learners <!-- id:v4 cu:123kjkdm9ky -->
 - [ ] V5: correct the colour analysis using research (colour analysis only — not the model): decode, clustering space, CIEDE2000 matching, percentages <!-- id:v5 cu:123kjkdm9kz -->
 - [ ] V6: persist "matching to other colours" — parent-colour + Pantone matches saved with each processed image in the preset (VAMS `processed-image.colors` already carries `parent`/`pantone`; make sure the app round-trips it) <!-- id:v6 cu:123kjkdm9m0 -->
-- [ ] V6b: **persist parent colours** — today `useParentColors` lives in localStorage only. Save the active list to VAMS as a versioned `parent-colors` entry (type exists, still empty: `version`, `colors` json, `notes`), load it on start, and stamp each `processed-image.parent_colors` with the version used so old analyses stay meaningful when the list changes <!-- id:v6b cu:123kjkdm9m2 -->
 - [ ] V7: research only — updating the colour-matching model, play mode, feedback loop; decide after reading, no build <!-- id:v7 cu:123kjkdm9m3 -->
+- [ ] **Core v2** (plan: `docs/v2-core-audit-and-plan.md` §5, branch `V2`) — where it stands on 2026-11-12:
+  - [x] Phase 1 `color/` module: Parent Colour Sets with stable ids, Comparers (Strategy), Assignment with margin, evaluation harness, learning stacks deleted
+  - [x] Phase 2 versioned Parent Colour Sets on VAMS (= V6b); migration run on local VAMS (173/173 stamped, 51 names → 32) — **prod run pending** (key + seeder)
+  - [x] Phase 3 Judgements on VAMS (corrections + play mode "Sort this colour"), Evaluation panel, the judgement-aware Comparer, Comparer as a setting
+  - [ ] **Collect judgements** — nothing is learned until people play: ~30 for a first read, a few hundred for a reliable one, two people on the same colours for the ceiling. Then let the Evaluation decide the default Comparer
+  - [ ] Go live: VAMS seeder on prod (judgement type, optional source URL) → migration `--apply` on prod → push `V2` → Netlify env (`CMS_SOURCE=vams`, key, tokens) → smoke test. Folds into the cutover plan (`docs/vams-cutover-plan.md`), whose gateway hardening is done on `V2`
+  - [ ] Phase 4 naming-model Comparer (Heer & Stone / xkcd survey): P(name | colour) mapped onto the active set; ships only if the Evaluation beats CIEDE2000
+  - [ ] Phase 5 extraction (= V5): OKLab clustering option, colour-managed decode, Web Worker; the harness answers "does it change assignments?"
+  - [ ] Parent-colour workshop with Itamar (v1): derive a set from his presets, rename, freeze as his version 2
+  - V7's question is answered by the plan's §3
+
+The `v1` go-live itself (seed prod VAMS, run the migration on prod, Netlify env, merge `v1` into `main`, smoke test, clean the bucket) is in `docs/v1-plan.md` on `v1` and is not in the December sprint either; it touches Itamar's live app and the VAMS move in track D, so it waits for Hiren's call.
+
+### Done
+
+- [x] V1a (mechanical, done 2026-10-01): typo `OverallAnalaysis`→`OverallAnalysis`; stray root `AlternativeMatches`→`molecules/`; oversized molecules promoted to organisms: `ColorDetailsTable` (390), `ColorFamilyBreakdown` (183), `ParentColors` (198) — tags + test paths updated, 32 tests green <!-- cu:123kjkdm9kq -->
+- [x] B1: one `color/` module — merge the two colorUtils; one `calculateConfidence` = score, rename the distance one <!-- id:b1 cu:123kjkdhp5u -->
+- [x] V4 (done 2026-10-30): what was being attempted is written down and judged in `docs/v2-core-audit-and-plan.md` §2–3 — three learning stacks, 0 feedback ever stored; the parent list drifted to 51 names on disk; the CSS anchors sit ≥10 ΔE from what people mean by 13 of 32 names; 41 % of real swatches are near-ties <!-- id:v4 cu:123kjkdm9ky -->
+- [x] V6b (done 2026-10-30 as Core v2 Phase 2): parent colours are versioned Parent Colour Sets — `parent-colors` entries via `netlify/functions/parent-sets`, the working list carries its source, every new result is stamped with the set id, images can be re-matched against any version from their stored hexes. Left: run the migration that stamps the 173 existing images <!-- id:v6b cu:123kjkdm9m2 -->
+
+B1 is ticked on 2026-12-01: on both `v1` and `V2` there is one confidence curve, `color/confidence.js`, and `services/colorUtils.js` only re-exports it.
 
 ## Roadmap — far future
 
 - [x] C: Strapi→VAMS: VAMS api-key write API built + tested; 22 presets/173 images migrated; v2 reads+writes VAMS via `CMS_SOURCE=vams` (`netlify/functions/shared/vams.js`). Left: deploy VAMS branch to prod, flip env, retire Strapi <!-- id:c1 cu:123kjkdhp5y -->
 - [ ] Colour-managed decode (ICC) + linear-light/OKLab clustering option <!-- id:d1 cu:123kjkdhp5z -->
-- [ ] Painter's parent-colour list workshop with Benjamin (versioned) <!-- id:d2 cu:123kjkdhp60 -->
+- [ ] Parent-colour list workshop with Itamar (versioned) <!-- id:d2 cu:123kjkdhp60 -->
 - [ ] Museum workflow redesign: collections, batch upload with wall labels, review queue, exports <!-- id:e1 cu:123kjkdhp61 -->
 - [ ] Knowledge Base decision: keep-or-prune the ML stack, then Feedback that persists + evaluation harness <!-- id:f1 cu:123kjkdhp62 -->
 - [ ] Mood study (research, not a shipped feature) <!-- id:f2 cu:123kjkdhp63 -->
@@ -174,15 +296,47 @@ v2 sequence, in Hiren's order (2026-10-01). Each a sitting or two; research befo
 
 ## Diary
 
-### 2026-10-14 — re-assessment (update pass)
-No code moved since the story-deck push earlier today. Branch `image-colors-v2` is up to date with origin and the working tree is clean apart from two untracked files: `deno.lock`, which netlify-cli writes during dev and which is not in `.gitignore`, and `docs/v2-analysis-kickoff.md`, an uncommitted kickoff prompt from the earlier v2-analysis sitting that still names the superseded `v2-analysis-renewal` branch. Neither file has ever been tracked, so both are safe to leave, ignore, or commit as docs. Re-ran the suite and it is green: 7 files, 32 tests, exit 0. Did not re-run `nuxt build` this pass; the last recorded state is green. Nothing is staged and nothing is blocking, so the branch is safe to push as is (it already matches origin). Resume point is unchanged: B2 step 2, sharing presets/images on `useState`, then `useNotifications`.
+### 2026-12-01 — map brought up to date for the December sprint (this laptop, checkout on `image-colors-v2`)
+- Found that this checkout never followed the other laptop: `image-colors-v2` is 38 commits behind `origin/V2` and 60 behind `origin/v1`, and both contain it. Rebuilt this map from the `v1` map (the newest, 2026-11-15) instead of the 2026-11-06 one, so the entries below include the ones written on the other laptop. `git fetch --all --prune` ran first; it only moves remote-tracking refs.
+- Ran everything on 2026-12-01. `image-colors-v2`: 7 files and 32 tests green, build green (11.6 MB). `v1` and `V2` exported with `git archive` into a scratch folder, `npm ci` in each, then `v1`: 28 files and 134 tests green, build green (3.5 MB); `V2`: 27 files and 128 tests green, build green. Nothing red. Not run: the dev server, a browser pass, anything against VAMS.
+- Reran the plain-Node probe from Part A on `v1` and `V2`. Every `color/` module loads except `reference.js`, and with it `match.js` and `index.js`, which fail on `@/assets`. `services/colorAnalysis.js` and `imageAnalyzer.js` fail on extension-less imports. `imageAnalyzerSupport.js` recovers the synthetic 60/30/10 painting exactly with the seed, and `human-32` gives its ochre `#C89628` to Gold at 10.0 ΔE with Tan at 10.2, a near tie. The probe script is in the session notes folder, not in the repo.
+- Wrote down nine places where the V2b design and the code have drifted (Guide), rewrote V2b as ten build steps with a check each, proposed the overrides format and its home in VAMS `parent-colors`, recorded "no learner in the package" with its reason, and regrouped the near roadmap into December sprint, parked until January, and done. Restored the V2b and V1g lines that the 2026-11-16 merges had dropped. Ticked B1. Added the plain-words paragraph for hiren.ninja.
+- Found that the hiren.ninja copy (track A) still names Benjamin as the client; flagged in Issues, not touched.
+- Left uncommitted: this `PROJECT.md` and a pointer at the top of `docs/core-separation-and-audit.md`. The untracked `docs/v2-analysis-kickoff.md` was read and left alone. No app code changed, no branch created, nothing pushed, ClickUp not synced. This map belongs on `v1`; carry it over before the build session starts.
 
-### 2026-11-06 — research: split the algorithm; audit what was attempted
+### 2026-11-15 — two tracks; v1 cleaned up
+- Client is Itamar Gilboa (docs said Benjamin; corrected). No contract; he sells pie-chart screenshots and wants the tool exclusive. Decision: v1 for him, v2 as Hiren's product, one colour library shared later.
+- Branch `v1` cut from `V2`, 8 commits: one matching seam (CIEDE2000 behind the Strategy registry, learning from corrections as a Decorator + Settings switch; OKLab and the judgement comparer stay on V2); grouping only by parent colour and names only from the colour survey (HSL family and grayscale rules gone); **login** (signed HttpOnly cookie, required by presets/upload/parent-sets/judgements) and **upload hardening** (real images only, 10 MB, clean names) — the public access token is gone, which is what let anyone upload and got the site flagged; play mode out, Evaluation → Training; half-built leftovers removed; two bugs found in the browser fixed (presets not loading after login, re-match not updating the settings card).
+- Verified on local VAMS end to end, test correction removed. 132 tests, build green. Left: go live, clean the bucket, workshop — see `docs/v1-plan.md`.
+
+### 2026-11-12 — local VAMS, the migration for real, Phase 3
+- No production key to hand, so everything now runs locally: VAMS served from the working tree on :8787 (launch config `vams-local`), a dedicated local user `image-colors-dev@vams.test` with its own key and its own copy of the 22 presets / 173 images (`scripts/local-vams/setup.php` writes `.env`; the key is never printed), the app with its functions on :8899 (`image-colors-netlify`).
+- **Running the migration against a real VAMS found what the dry runs could not:** 27 images have no source URL and VAMS rejected their update (`source_image_url` was `required`). The same would have broken saving such a preset from the app. Seeder now makes it optional (VAMS working tree, uncommitted), the gateway's saves are all-or-nothing (a rejected image rolls back what was created), the migration carries on past a rejected image. Result locally: 173/173 stamped with human-32 v1, 51 parent names → 32, every colour keeps its `legacyParent`, 731 colours flagged for review; a second run is a no-op.
+- **Phase 3 landed (16 commits, 30 on `V2`):** VAMS `judgement` entry type + `judgements` function; `useJudgements` (a localStorage queue that only lets go when VAMS confirms); corrections are recorded as Judgements, keep the parent id and survive a re-match; play mode "Sort this colour" (near-ties first, tile order hides the machine's pick, keys 1–3/N/S/Esc); a third Comparer, `deltaE2000+judgements`, that settles near-ties by nearby judgements and never overrides the Distance; the Evaluation panel (agreement per Comparer with an Agresti–Coull margin, held-out for the judgement-built one, inter-rater ceiling, top confusions, comparers on the images on screen); the Comparer as a setting.
+- **Bugs found by actually using it, all older than this session:** the toolbar had been hidden under the header since the atomic refactor, so its buttons (and the old play/train/knowledge ones) could never be clicked — the two actions now sit in the header and `MainToolbar` is gone; state initialised from localStorage inside `useState` came back as the server's default on every load, so analysis settings had not survived a reload since 2026-10-01 (`useStoredState` fixes the class); the settings emit/re-apply plumbing looped until Vue aborted with "Maximum recursive updates exceeded" (removed — one shared state needs no plumbing); a malformed SVG path logged an error per table row; two timers fired after teardown and made the suite flaky under load.
+- Browser-checked against local VAMS: 22 presets load; the saved human-32 version is offered and loaded; "10 Best" shows human-32 parents and 3–7 flagged colours per image with reasons; play mode recorded answers that reached VAMS (and, when I killed the functions server by running a build, waited in the queue and went out after a reload); the Evaluation read them back; a correction changed its row and was stored; switching the Comparer to OKLab and re-matching changed 12 of 40 rows and switching back restored them. The smoke-test judgements were deleted again: local VAMS holds 0.
+- Not done: nothing pushed; prod untouched; VAMS seeder change uncommitted in `~/Code/VAMS` (pushing VAMS `main` deploys); no real judgements exist yet, so the Evaluation has nothing to say about which Comparer is better.
+
+### 2026-11-06 — research: split the algorithm; audit what was attempted (on `image-colors-v2`, other laptop; merged into `v1` and `V2` on 2026-11-16)
 - Question 1 (can v2 develop the algorithm v1 later uses?): **yes**. Ran the maths core in plain Node: `imageAnalyzerSupport.js` recovers a synthetic 60/30/10 palette exactly, seeded. Only `colorMatcher.js` (Nuxt `@/assets` alias + tfjs hook) and the Blob→pixels loader are coupled. Design for `packages/core` (`image-colors-core`): colour lists injected, frozen result shape + golden test, `browser.js` adapter, publish tagged versions for v1. New roadmap **V2b**. Doc: `docs/core-separation-and-audit.md` Part A.
 - Question 2 (what was attempted; dead/redundant/naming/patterns): two read-only audits, cross-checked at the cited lines. Six attempts A–F (2025-03-16 drop, TensorFlow 04-07/08, settled on the in-app override 04-11); `netlify/functions/learning/` has never been routable (Netlify wants `learning/learning.js`); four incompatible feedback contracts; `match.js` uses its own 18-colour palette and a different confidence formula. Prune set **5,807 lines** + tfjs/tfjs-node. **V4 is answered; the prune decision is Hiren's.** Dead code, 15 redundancies, naming, pattern smells: Part B2–B6.
 - **Regression found and fixed (mine, `9237251`):** after B2 step 1 shared `settings` via `useState`, `ImageControls.vue:654` deep-watched it and emitted, `app.vue` replaced `settings.value` → endless loop on any slider move (Vue dev caps at 100; prod no cap). Removed the watcher (shared state needs no emit; Apply still emits). Tests green; slider verified in the browser.
 - Pre-existing breakage surfaced (not fixed, listed in Issues + V1g): undeclared `toast` → ReferenceError; `BaseButton` no slot; blank Reanalyze icon; confidence read as distance; `node-fetch` undeclared; upload progress never shows.
 - No other code changed. ClickUp synced.
+
+### 2026-10-30 — core audit + v2 plan; branch `V2`
+- Read the whole colour core, the three learning stacks and the play/train/feedback UI; measured the 32 parent colours against the 2 310 reference colours, the xkcd colour survey (CC0) and the 173 analysed paintings on prod VAMS (read-only). Findings, design and phases in `docs/v2-core-audit-and-plan.md`; scripts in `docs/experiments/` (the corpus dump stays out of git).
+- Headlines: 60 % of painted surface lands in five greys; CSS anchors differ from the human meaning of the same name by ≥10 ΔE for 13 of 32 names (Chocolate 36.9, Brown 21.8); swapping anchor hexes changes 41 % of assignments, swapping the metric 24–32 %; 41 % of swatches are near-ties (<3 ΔE); "problematic" (= ΔE > 26.1) flags 0 % of real swatches; the parent list on disk drifted to 51 names (`Grey`+`Gray`, three `Brown` hexes); deleting one default parent colour deletes all 32 (`ParentColors.vue:158`). A corpus-derived 16-parent set, auto-named from the survey (almost black, dark brown, slate grey, faded blue, putty, clay brown …), is the workshop starter for Benjamin.
+- Proposed decisions (plan §6): delete the learning stacks; Strategy for Comparers (reverses the Sept design note — now ≥3 real implementations and a harness); Parent Colour Sets versioned with stable ids; Play v2 = Judgements; human-32 as version 1.
+- Branch `V2` opened from `image-colors-v2`. Hiren's rule for it: each commit functional on its own, one clear sentence. Nothing pushed.
+- **Phase 1 landed the same day, 7 commits, each green on tests + build:** (1) the audit/plan; (2) `color/` — spaces, Parent Colour Sets with stable ids (`css-32` v0, `human-32` v1), ΔE₀₀ + OKLab Comparers (Strategy), Assignment with margin, matching, evaluation harness, 26 tests; (3) the pipeline routed through `color/`, inert ML branch gone, one confidence curve; (4) the three learning stacks, six modals, seven function folders, `data/colors.js` and TensorFlow removed (−31 k lines; the correction modal stays, slimmed); (5) parent colours carry stable ids — editing a default no longer overwrites Red, deleting one no longer wipes all 32; (6) problematic = distance > `maxParentDistance` or margin < `minParentMargin`, both ΔE₀₀ (the old confidence slider flagged nothing); (7) `npm run eval`. Smoke-tested in the browser: editor, sliders, an analysis whose review list says *why* ("Forest Green is only 0.3 ΔE further", "ΔE 18.2 from Gray · Olive is only 1.0 ΔE further").
+- Pre-existing, not touched: console shows a hydration mismatch and a malformed SVG `d` attribute in an icon (not from V2).
+- **Phase 2 landed the same evening, 6 more commits:** (8) `rematchImage` — any analysed image re-assigned against any set from stored hexes, legacy parent kept as `legacyParent`; derived sets named from the xkcd survey (`color/names.js`, 949 CC0 centroids); (9) VAMS gateway as an injectable factory with tests against a fake VAMS, `parent-sets` function (GET versions / POST a version), every saved image stamped with `parent_colors`, `average_confidence`, `problematic_count`, metadata rebuilt on read; (10) `useParentSets` + the working list knows its source (`useParentColors.activeParentSet`, draft = local v0); (11) `ParentSetBar` in the Parent Colors tab: load a version, save the list as a new version, derive from the images on screen, re-match them; (12) preset update creates before it deletes; (13) `scripts/migrate-parent-sets.mjs` (dry run by default, `--apply` writes, paced for the 60/min throttle). Browser-checked: load human-32 → analyse → derive ("Faded Blue", "Tree Green", "Dark Taupe" …) → re-match → the review list explains the near-ties.
+- Offline dry run of the migration over the corpus dump: 56 % of the 2 261 stored colours change parent under human-32, 51 names become 32, 731 colours would be flagged for review at 15/2 ΔE. The live run needs `VAMS_API_KEY` in the shell (the assistant may not read the key from the VAMS DB): `VAMS_API_KEY=… node scripts/migrate-parent-sets.mjs` (dry), then `--apply`.
+- Still Hiren's call: the default set after the migration (human-32 as v1 is what the script writes) and the vocabulary additions in the plan §4.1.
+
+### 2026-10-14 — re-assessment (update pass)
+No code moved since the story-deck push earlier today. Branch `image-colors-v2` is up to date with origin and the working tree is clean apart from two untracked files: `deno.lock`, which netlify-cli writes during dev and which is not in `.gitignore`, and `docs/v2-analysis-kickoff.md`, an uncommitted kickoff prompt from the earlier v2-analysis sitting that still names the superseded `v2-analysis-renewal` branch. Neither file has ever been tracked, so both are safe to leave, ignore, or commit as docs. Re-ran the suite and it is green: 7 files, 32 tests, exit 0. Did not re-run `nuxt build` this pass; the last recorded state is green. Nothing is staged and nothing is blocking, so the branch is safe to push as is (it already matches origin). Resume point is unchanged: B2 step 2, sharing presets/images on `useState`, then `useNotifications`.
 
 ### 2026-10-14 — story deck + mirror push
 - Published **Image Colors for Nami** (16-slide story of the v2 + VAMS arc, how a painting travels, where it's saved, V1–V7): https://claude.ai/artifact/STRK8vebpYFv6mbz3aSTtH (press N for speaker notes).
