@@ -1,5 +1,7 @@
 # Separating the colour core, and what was attempted
 
+> Read this first (2026-12-01). Part A was written before the colour core moved into `color/` on `V2` and before `v1` was cut. Its shape still holds, but its file names, branch, result contract and publish advice are out of date. The build-ready version of `V2b`, the drift list and the overrides format are in `PROJECT.md` (Guide, and the December sprint group of the near roadmap). Part B is still the history of the learning attempts.
+
 Research + audit, 2026-11-06, branch `image-colors-v2`. No code changed. Two questions from Hiren:
 
 1. Can v2 be the place where the colour-matching algorithm is developed, while v1 (the live app on `main`) eventually uses the same algorithm? That is: separate the application/interface/tool from the colour matching.
