@@ -1,7 +1,6 @@
 import chroma from 'chroma-js';
 import { parentColors } from '../../data/colors.js';
-import { readFileSync } from 'node:fs';
-const pantone = JSON.parse(readFileSync(new URL('../../assets/processed_colors.json', import.meta.url), 'utf8'));
+import { REFERENCE_COLORS as pantone } from 'image-colors-core/reference-list';
 const dE = (a, b) => chroma.deltaE(a, b);
 
 // 1. neighbour distances among the 32 parents

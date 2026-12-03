@@ -1,6 +1,6 @@
 # Experiments behind `docs/v2-core-audit-and-plan.md`
 
-Measured 2026-10-30. All Node scripts run from the repo root (they import `data/colors.js` and `assets/processed_colors.json` and need `node_modules`).
+Measured 2026-10-30. All Node scripts run from the repo root (they import `data/colors.js` and the reference list from `image-colors-core/reference-list` and need `node_modules`).
 
 ```bash
 node docs/experiments/parent-analysis.mjs                      # §3.2: how the 32 anchors carve colour

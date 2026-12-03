@@ -4,7 +4,7 @@ import { matchColors, DEFAULT_COMPARER_ID, isComparerId } from 'image-colors-cor
 import { DEFAULT_MAX_IMAGE_SIZE } from "./imageAnalyzerSupport";
 // The reference (Pantone-like) list colours are named from. The core takes it
 // as a parameter, so another list in the same format can take its place.
-import referenceColors from "@/assets/processed_colors.json";
+import { REFERENCE_COLORS as referenceColors } from 'image-colors-core/reference-list';
 
 /**
  * Fixed facts of the pipeline, reported with every result so older UI and

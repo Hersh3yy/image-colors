@@ -6,7 +6,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.js",
-    "./match": "./src/matching.js"
+    "./match": "./src/matching.js",
+    "./reference-list": "./src/referenceList.js"
   },
   "files": [
     "src",
