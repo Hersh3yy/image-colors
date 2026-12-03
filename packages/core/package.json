@@ -1,0 +1,21 @@
+{
+  "name": "image-colors-core",
+  "version": "0.1.0",
+  "description": "The colour core of Image Colors: extract a painting's dominant colours and match each to a parent colour and a reference name.",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "files": [
+    "src",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "chroma-js": "^3.1.2",
+    "ml-kmeans": "^6.0.0"
+  }
+}
