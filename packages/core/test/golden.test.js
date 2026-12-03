@@ -4,7 +4,7 @@
 // turns this red. Everything in it is made up: no painting, no client data.
 //
 // When a change to the result is meant, regenerate the expected file and
-// review its diff like code:  UPDATE_GOLDEN=1 npm test -w image-colors-core
+// review its diff like code:  UPDATE_GOLDEN=1 npm test --prefix packages/core
 import { describe, it, expect } from 'vitest'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
