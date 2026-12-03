@@ -1,7 +1,6 @@
 // services/imageAnalyzer.js
 import { getImageColors } from "./colorAnalysis";
-import { matchColors, DEFAULT_COMPARER_ID, isComparerId } from 'image-colors-core';
-import { DEFAULT_MAX_IMAGE_SIZE } from "./imageAnalyzerSupport";
+import { matchColors, DEFAULT_COMPARER_ID, isComparerId, DEFAULT_MAX_IMAGE_SIZE } from 'image-colors-core';
 // The reference (Pantone-like) list colours are named from. The core takes it
 // as a parameter, so another list in the same format can take its place.
 import { REFERENCE_COLORS as referenceColors } from 'image-colors-core/reference-list';
