@@ -86,16 +86,33 @@ export const usePresets = ({ http = axios, upload = uploadImage, retryDelayMs = 
     }
   };
 
+  /**
+   * Put a Preset on screen. Its images are a copy: what is changed on screen
+   * (a correction, a re-match, a removed image) stays out of the list of saved
+   * Presets until it is saved, so loading the Preset again gives the saved one.
+   */
   const handleLoadPreset = (preset) => {
     if (!preset) return;
 
     activePreset.value = preset;
     const images = preset.attributes?.processed_images || preset.processed_images || [];
-    activePresetImages.value = Array.isArray(images)
+    const list = Array.isArray(images)
       ? images
       : typeof images === "string"
         ? JSON.parse(images)
         : [];
+    activePresetImages.value = JSON.parse(JSON.stringify(list));
+  };
+
+  /**
+   * After a write: show the Preset as it is now stored. From the refreshed
+   * list when it is there; otherwise from what was just sent.
+   */
+  const showSaved = (id, name, stored) => {
+    handleLoadPreset(
+      presets.value.find((p) => p.id === id) ||
+        { id, attributes: { Name: name, processed_images: stored, sourceImage: stored[0]?.sourceImage || null } }
+    );
   };
 
   const validateImageData = (image) => {
@@ -141,7 +158,7 @@ export const usePresets = ({ http = axios, upload = uploadImage, retryDelayMs = 
   });
 
   /**
-   * Save images as a new Preset.
+   * Save images as a new Preset, which then becomes the loaded one.
    * @returns {Promise<boolean>} true when it was written
    */
   const saveAsPreset = async ({ name, images }) => {
@@ -152,12 +169,15 @@ export const usePresets = ({ http = axios, upload = uploadImage, retryDelayMs = 
     try {
       if (!presetName) throw new Error("the preset needs a name");
       const stored = await storeImages(images, presetName);
-      await http.post(`${NETLIFY_FUNCTIONS_BASE}/presets`, presetPayload(presetName, stored), {
+      const response = await http.post(`${NETLIFY_FUNCTIONS_BASE}/presets`, presetPayload(presetName, stored), {
         headers: { "Content-Type": "application/json" },
         timeout: 60000,
       });
       await loadPresets();
-      notify(`Preset "${presetName}" created`);
+      // The new Preset is the loaded one from here on: the next "Save Changes"
+      // goes to it, not to the Preset it was copied from.
+      showSaved(response?.data?.data?.id, presetName, stored);
+      notify(`Preset "${presetName}" created and loaded`);
       return true;
     } catch (error) {
       console.error("Failed to create preset:", error);
@@ -187,6 +207,9 @@ export const usePresets = ({ http = axios, upload = uploadImage, retryDelayMs = 
         timeout: 30000,
       });
       await loadPresets();
+      // The images on screen now carry their stored addresses, so the next
+      // save does not upload the same files again.
+      showSaved(presetId, name, stored);
       notify("Preset saved");
       return true;
     } catch (error) {

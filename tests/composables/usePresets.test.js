@@ -88,7 +88,7 @@ describe('usePresets', () => {
       'https://files.example/up/b.png',
       'https://files.example/c.jpg',
     ])
-    expect(said()).toEqual([['Preset "Room 2" created', 'success']])
+    expect(said()).toEqual([['Preset "Room 2" created and loaded', 'success']])
     expect(saver.presetStatus.value).toEqual(idlePresetStatus())
     expect(saver.presets.value.map((p) => p.attributes.Name)).toEqual(['Room 2'])
   })
@@ -112,6 +112,58 @@ describe('usePresets', () => {
     await saving
     expect(done).toBe(true)
     expect(presets.presetStatus.value.isCreating).toBe(false)
+  })
+
+  it('makes a new preset the loaded one, so the next save goes to it and not to the one it was copied from', async () => {
+    const http = fakeHttp([serverPreset('p1', 'Room 1', [stored('a.jpg')])])
+    const presets = usePresets({ http })
+    await presets.loadPresets()
+    presets.handleLoadPreset(presets.presets.value[0])
+
+    await presets.saveAsPreset({ name: 'Room 1 copy', images: presets.activePresetImages.value })
+    expect(presets.activePreset.value.attributes.Name).toBe('Room 1 copy')
+    const copyId = presets.activePreset.value.id
+    expect(copyId).not.toBe('p1')
+
+    await presets.savePreset(presets.activePresetImages.value)
+    expect(http.put.mock.calls[0][0]).toBe(`/.netlify/functions/presets/${copyId}`)
+  })
+
+  it('uploads a new image once: after a save the image on screen carries its stored address', async () => {
+    const http = fakeHttp([serverPreset('p1', 'Room 1', [stored('a.jpg')])])
+    const upload = uploadTo()
+    const presets = usePresets({ http, upload })
+    await presets.loadPresets()
+    presets.handleLoadPreset(presets.presets.value[0])
+    presets.activePresetImages.value.push(fresh('new.png'))
+
+    await presets.savePreset(presets.activePresetImages.value)
+    expect(presets.activePresetImages.value.map((i) => i.sourceImage)).toEqual(['https://files.example/a.jpg', 'https://files.example/up/new.png'])
+    await presets.savePreset(presets.activePresetImages.value)
+    expect(upload).toHaveBeenCalledTimes(1)
+    expect(http.put).toHaveBeenCalledTimes(2)
+  })
+
+  it('still shows the saved preset when the list could not be refreshed', async () => {
+    const http = fakeHttp()
+    http.get.mockRejectedValue(new Error('Network Error'))
+    const presets = usePresets({ http, upload: uploadTo() })
+    expect(await presets.saveAsPreset({ name: 'Room 5', images: [fresh('x.png')] })).toBe(true)
+    expect(presets.activePreset.value).toMatchObject({ id: 'id-1', attributes: { Name: 'Room 5' } })
+    expect(presets.activePresetImages.value[0].sourceImage).toBe('https://files.example/up/x.png')
+  })
+
+  it('keeps changes on screen out of the list of saved presets until they are saved', async () => {
+    const http = fakeHttp([serverPreset('p1', 'Room 1', [stored('a.jpg'), stored('b.jpg')])])
+    const presets = usePresets({ http })
+    await presets.loadPresets()
+    presets.handleLoadPreset(presets.presets.value[0])
+    presets.activePresetImages.value.pop()
+    presets.activePresetImages.value[0].colors[0].color = '#FFFFFF'
+    expect(presets.presets.value[0].attributes.processed_images).toHaveLength(2)
+    expect(presets.presets.value[0].attributes.processed_images[0].colors[0].color).toBe('#112233')
+    presets.handleLoadPreset(presets.presets.value[0])
+    expect(presets.activePresetImages.value).toHaveLength(2)
   })
 
   it('writes nothing when one image cannot be uploaded, and names it', async () => {
