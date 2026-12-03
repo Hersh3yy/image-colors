@@ -1,0 +1,328 @@
+{
+  "colors": [
+    {
+      "color": "#141E5A",
+      "percentage": 40,
+      "pantone": {
+        "name": "ink",
+        "code": "G-002",
+        "hex": "#1b2a6b",
+        "distance": 4.029233,
+        "confidence": 83.65
+      },
+      "parent": {
+        "id": "navy",
+        "name": "Navy",
+        "hex": "#01153E",
+        "distance": 5.579985,
+        "confidence": 78.44,
+        "margin": 14.87935,
+        "alternatives": [
+          {
+            "parentId": "navy",
+            "name": "Navy",
+            "hex": "#01153E",
+            "distance": 5.579985
+          },
+          {
+            "parentId": "blue",
+            "name": "Blue",
+            "hex": "#0343DF",
+            "distance": 20.459336
+          },
+          {
+            "parentId": "purple",
+            "name": "Purple",
+            "hex": "#7E1E9C",
+            "distance": 20.641026
+          }
+        ],
+        "problematic": false,
+        "reasons": []
+      }
+    },
+    {
+      "color": "#C89628",
+      "percentage": 25,
+      "pantone": {
+        "name": "honey",
+        "code": "G-003",
+        "hex": "#c9952a",
+        "distance": 0.783932,
+        "confidence": 95.93
+      },
+      "parent": {
+        "id": "tan",
+        "name": "Tan",
+        "hex": "#D1B26F",
+        "distance": 10.20969,
+        "confidence": 63.97,
+        "margin": -0.214553,
+        "alternatives": [
+          {
+            "parentId": "tan",
+            "name": "Tan",
+            "hex": "#D1B26F",
+            "distance": 10.20969
+          },
+          {
+            "parentId": "gold",
+            "name": "Gold",
+            "hex": "#DBB40C",
+            "distance": 9.995137
+          },
+          {
+            "parentId": "orange",
+            "name": "Orange",
+            "hex": "#F97306",
+            "distance": 19.927882
+          }
+        ],
+        "problematic": false,
+        "reasons": [],
+        "decidedBy": "judgements"
+      }
+    },
+    {
+      "color": "#F5F5F0",
+      "percentage": 15,
+      "pantone": {
+        "name": "paper",
+        "code": "G-001",
+        "hex": "#f3ece0",
+        "distance": 4.301693,
+        "confidence": 82.72
+      },
+      "parent": {
+        "id": "white",
+        "name": "White",
+        "hex": "#FFFFFF",
+        "distance": 3.31462,
+        "confidence": 86.15,
+        "margin": 6.959326,
+        "alternatives": [
+          {
+            "parentId": "white",
+            "name": "White",
+            "hex": "#FFFFFF",
+            "distance": 3.31462
+          },
+          {
+            "parentId": "silver",
+            "name": "Silver",
+            "hex": "#C5C9C7",
+            "distance": 10.273946
+          },
+          {
+            "parentId": "light-blue",
+            "name": "Light Blue",
+            "hex": "#95D0FC",
+            "distance": 22.653433
+          }
+        ],
+        "problematic": false,
+        "reasons": []
+      }
+    },
+    {
+      "color": "#A8452E",
+      "percentage": 12,
+      "pantone": {
+        "name": "brick",
+        "code": "G-004",
+        "hex": "#a8452e",
+        "distance": 0,
+        "confidence": 100
+      },
+      "parent": {
+        "id": "red",
+        "name": "Red",
+        "hex": "#E50000",
+        "distance": 11.475436,
+        "confidence": 60.21,
+        "margin": 0.550256,
+        "alternatives": [
+          {
+            "parentId": "red",
+            "name": "Red",
+            "hex": "#E50000",
+            "distance": 11.475436
+          },
+          {
+            "parentId": "dark-orange",
+            "name": "Dark Orange",
+            "hex": "#C65102",
+            "distance": 12.025692
+          },
+          {
+            "parentId": "dark-red",
+            "name": "Dark Red",
+            "hex": "#840000",
+            "distance": 13.459191
+          }
+        ],
+        "problematic": true,
+        "reasons": [
+          "margin"
+        ]
+      }
+    },
+    {
+      "color": "#6E8269",
+      "percentage": 8,
+      "pantone": {
+        "name": "lichen",
+        "code": "G-005",
+        "hex": "#6e8269",
+        "distance": 0,
+        "confidence": 100
+      },
+      "parent": {
+        "id": "gray",
+        "name": "Gray",
+        "hex": "#929591",
+        "distance": 14.429052,
+        "confidence": 51.66,
+        "margin": 1.659254,
+        "alternatives": [
+          {
+            "parentId": "gray",
+            "name": "Gray",
+            "hex": "#929591",
+            "distance": 14.429052
+          },
+          {
+            "parentId": "teal",
+            "name": "Teal",
+            "hex": "#029386",
+            "distance": 16.088306
+          },
+          {
+            "parentId": "olive",
+            "name": "Olive",
+            "hex": "#6E750E",
+            "distance": 17.730478
+          }
+        ],
+        "problematic": true,
+        "reasons": [
+          "margin"
+        ]
+      }
+    }
+  ],
+  "analysisSettings": {
+    "colorSpace": "lab",
+    "distanceMethod": "deltaE",
+    "sampleSize": 10000,
+    "k": 5,
+    "maxImageSize": 800,
+    "maxIterations": 30,
+    "maxParentDistance": 15,
+    "minParentMargin": 2,
+    "comparerId": "deltaE2000",
+    "learnFromCorrections": true,
+    "reproducibleRuns": true,
+    "seed": 20260906
+  },
+  "metadata": {
+    "problematicMatches": [
+      {
+        "color": "#A8452E",
+        "percentage": 12,
+        "pantone": {
+          "name": "brick",
+          "code": "G-004",
+          "hex": "#a8452e",
+          "distance": 0,
+          "confidence": 100
+        },
+        "parent": {
+          "id": "red",
+          "name": "Red",
+          "hex": "#E50000",
+          "distance": 11.475436,
+          "confidence": 60.21,
+          "margin": 0.550256,
+          "alternatives": [
+            {
+              "parentId": "red",
+              "name": "Red",
+              "hex": "#E50000",
+              "distance": 11.475436
+            },
+            {
+              "parentId": "dark-orange",
+              "name": "Dark Orange",
+              "hex": "#C65102",
+              "distance": 12.025692
+            },
+            {
+              "parentId": "dark-red",
+              "name": "Dark Red",
+              "hex": "#840000",
+              "distance": 13.459191
+            }
+          ],
+          "problematic": true,
+          "reasons": [
+            "margin"
+          ]
+        }
+      },
+      {
+        "color": "#6E8269",
+        "percentage": 8,
+        "pantone": {
+          "name": "lichen",
+          "code": "G-005",
+          "hex": "#6e8269",
+          "distance": 0,
+          "confidence": 100
+        },
+        "parent": {
+          "id": "gray",
+          "name": "Gray",
+          "hex": "#929591",
+          "distance": 14.429052,
+          "confidence": 51.66,
+          "margin": 1.659254,
+          "alternatives": [
+            {
+              "parentId": "gray",
+              "name": "Gray",
+              "hex": "#929591",
+              "distance": 14.429052
+            },
+            {
+              "parentId": "teal",
+              "name": "Teal",
+              "hex": "#029386",
+              "distance": 16.088306
+            },
+            {
+              "parentId": "olive",
+              "name": "Olive",
+              "hex": "#6E750E",
+              "distance": 17.730478
+            }
+          ],
+          "problematic": true,
+          "reasons": [
+            "margin"
+          ]
+        }
+      }
+    ],
+    "averageConfidence": 80.27,
+    "parentSet": {
+      "id": "human-32",
+      "version": 1
+    },
+    "comparer": {
+      "id": "deltaE2000+corrections",
+      "version": 1
+    },
+    "timestamp": "2026-12-03T12:00:00.000Z"
+  }
+}
