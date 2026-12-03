@@ -564,7 +564,7 @@ import { ref, computed } from "vue";
 // Components auto-imported by Nuxt
 import { useAnalysisSettings } from '@/composables/useAnalysisSettings';
 import { useParentColors } from '@/composables/useParentColors';
-import { listComparers } from '@/color/comparers';
+import { listComparers } from 'image-colors-core';
 
 const comparers = listComparers();
 

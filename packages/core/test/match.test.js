@@ -1,17 +1,33 @@
 import { describe, it, expect } from 'vitest'
 import chroma from 'chroma-js'
-import { matchColors, legacyProblematicRule, marginProblematicRule } from '@/color/match'
-import { findClosestReferenceColor, referenceListSize } from '@/color/reference'
-import { css32 } from '@/color/parentSets/css32'
+import {
+  matchColors,
+  legacyProblematicRule,
+  marginProblematicRule,
+  findClosestReferenceColor,
+  createReferenceIndex,
+  css32,
+} from 'image-colors-core'
+
+// A made-up reference list in the format the apps hand in: { pantone, name, hex }.
+const referenceColors = [
+  { pantone: 'T-001', name: 'paper', hex: 'f3ece0' },
+  { pantone: 'T-002', name: 'ink', hex: '#1b2a6b' },
+  { pantone: 'T-003', name: 'bark', hex: '8a5a2c' },
+  { pantone: 'T-004', name: 'moss', hex: '5c7a3a' },
+  { pantone: 'T-005', name: 'brick', hex: 'a8452e' },
+]
 
 const analyzed = [{ color: '#F5F5F5', percentage: 60 }, { color: '#1A2A6C', percentage: 30 }, { color: '#8B5A2B', percentage: 10 }]
 
 describe('matchColors', () => {
   it('keeps the shape the UI and saved presets use, and adds id, margin and alternatives', () => {
-    const { colors, problematicMatches, averageConfidence, parentSet, comparer } = matchColors(analyzed, css32)
+    const { colors, problematicMatches, averageConfidence, parentSet, comparer } = matchColors(analyzed, css32, { referenceColors })
     expect(colors).toHaveLength(3)
     expect(colors[0]).toMatchObject({ color: '#F5F5F5', percentage: 60 })
     expect(colors[0].pantone).toEqual(expect.objectContaining({ name: expect.any(String), code: expect.any(String), hex: expect.stringMatching(/^#/), distance: expect.any(Number), confidence: expect.any(Number) }))
+    expect(colors[0].pantone).toMatchObject({ name: 'paper', code: 'T-001', hex: '#f3ece0' })
+    expect(colors[1].pantone).toMatchObject({ name: 'ink', code: 'T-002', hex: '#1b2a6b' })
     expect(colors[0].parent).toMatchObject({ id: 'white', name: 'White', hex: '#FFFFFF' })
     expect(colors[0].parent.alternatives).toHaveLength(3)
     expect(typeof colors[0].parent.margin).toBe('number')
@@ -29,7 +45,7 @@ describe('matchColors', () => {
   })
 
   it('without parents every colour still gets its reference name and an empty parent', () => {
-    const { colors, parentSet } = matchColors(analyzed, [])
+    const { colors, parentSet } = matchColors(analyzed, [], { referenceColors })
     expect(colors[0].parent).toMatchObject({ id: null, name: null, confidence: 0 })
     expect(colors[0].pantone.name).toBeTruthy()
     expect(parentSet).toBeNull()
@@ -63,10 +79,34 @@ describe('matchColors learning from corrections', () => {
 })
 
 describe('reference list', () => {
-  it('names a colour from the shipped reference list by ΔE₀₀', () => {
-    expect(referenceListSize()).toBe(2310)
-    const { color, distance } = findClosestReferenceColor('#F3ECE0')
-    expect(color.name).toBe('egret')
+  it('names a colour from the list it is handed, by ΔE₀₀, with or without a # on the hex', () => {
+    const index = createReferenceIndex(referenceColors)
+    expect(index.size).toBe(5)
+    const { color, distance, confidence } = findClosestReferenceColor('#F3ECE0', index)
+    expect(color).toEqual({ pantone: 'T-001', name: 'paper', hex: 'f3ece0' })
     expect(distance).toBeCloseTo(0, 5)
+    expect(confidence).toBe(100)
+    expect(findClosestReferenceColor('#1A2A6C', referenceColors).color.name).toBe('ink') // a plain list works too
+    expect(index.hexes()).toContain('#1B2A6B')
+  })
+
+  it('prepares a list once, and leaves out entries it cannot read instead of throwing', () => {
+    expect(createReferenceIndex(referenceColors)).toBe(createReferenceIndex(referenceColors))
+    const index = createReferenceIndex([{ name: 'ok', hex: '112233' }, { name: 'no hex' }, { name: 'not a colour', hex: 'zzzzzz' }, null])
+    expect(index).toMatchObject({ size: 1, skipped: 3 })
+    expect(() => createReferenceIndex('not a list')).toThrow(/reference list/)
+  })
+
+  it('another list in the same format takes its place', () => {
+    const other = [{ name: 'night', hex: '#101830', pantone: 'X-9' }]
+    const { colors } = matchColors(analyzed, css32, { referenceColors: other })
+    expect(colors.every((c) => c.pantone.name === 'night' && c.pantone.code === 'X-9')).toBe(true)
+  })
+
+  it('without a list the pantone field stays empty and the parent match is unaffected', () => {
+    expect(findClosestReferenceColor('#F3ECE0')).toEqual({ color: null, distance: Infinity, confidence: 0 })
+    const { colors } = matchColors(analyzed, css32)
+    expect(colors[0].pantone).toEqual({ name: null, code: null, hex: '#F5F5F5', distance: Infinity, confidence: 0 })
+    expect(colors[0].parent).toMatchObject({ id: 'white', name: 'White' })
   })
 })

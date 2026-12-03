@@ -1,4 +1,4 @@
-import { confidenceFromDistance } from "@/color/confidence";
+import { confidenceFromDistance } from 'image-colors-core';
 
 /**
  * Confidence (0–100) shown next to a Distance. One curve for the whole app,

@@ -1,7 +1,14 @@
 import { describe, it, expect } from 'vitest'
-import { createParentSet, parentSetFromList, validateParentSet, deriveParentSet, parentById, slugify } from '@/color/parentSet'
-import { css32 } from '@/color/parentSets/css32'
-import { human32 } from '@/color/parentSets/human32'
+import {
+  createParentSet,
+  parentSetFromList,
+  validateParentSet,
+  deriveParentSet,
+  parentById,
+  slugify,
+  css32,
+  human32,
+} from 'image-colors-core'
 
 describe('createParentSet', () => {
   it('gives every parent a stable slug id, unique even when names repeat', () => {

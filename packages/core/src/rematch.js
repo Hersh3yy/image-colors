@@ -1,4 +1,4 @@
-// color/rematch.js — assign the colours of an already-analysed image to the
+// rematch.js — assign the colours of an already-analysed image to the
 // parents of another Parent Colour Set, from the stored hexes alone. No image
 // needed, milliseconds per image: this is what makes parent sets "dynamic"
 // without losing comparability — every result can be re-read under any version.

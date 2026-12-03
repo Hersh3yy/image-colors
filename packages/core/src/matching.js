@@ -1,4 +1,6 @@
-// color/ — the colour core: pure functions, no Vue, no network.
+// matching.js — everything about matching: colour spaces, Parent Colour Sets,
+// Comparers, Assignment, naming, re-matching and the evaluation harness.
+// Pure functions, no Vue, no network.
 export * from './space.js';
 export * from './confidence.js';
 export * from './parentSet.js';

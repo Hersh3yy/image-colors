@@ -118,7 +118,7 @@
 import { computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import { useParentColors } from '@/composables/useParentColors';
 import { useJudgements, judgementsForSet } from '@/composables/useJudgements';
-import { buildEvaluationReport, MIN_JUDGEMENTS_FOR_VERDICT } from '@/color/evaluate';
+import { buildEvaluationReport, MIN_JUDGEMENTS_FOR_VERDICT } from 'image-colors-core';
 
 const props = defineProps({
   isVisible: { type: Boolean, default: false },

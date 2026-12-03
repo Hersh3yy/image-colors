@@ -1,7 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { assignColor } from '@/color/assign'
-import { createComparer } from '@/color/comparers'
-import { createParentSet } from '@/color/parentSet'
+import { assignColor, createComparer, createParentSet } from 'image-colors-core'
 
 const set = createParentSet({ id: 't', name: 't', parents: [
   { name: 'White', hex: '#FFFFFF' }, { name: 'Silver', hex: '#C0C0C0' }, { name: 'Black', hex: '#000000' }, { name: 'Navy', hex: '#000080' },

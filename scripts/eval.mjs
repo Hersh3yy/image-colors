@@ -11,12 +11,7 @@
 // Corpus: docs/experiments/corpus.json (a dump of the analysed paintings, see
 // docs/experiments/README.md; not committed). Override with --corpus.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { createComparer, listComparers } from '../color/comparers/index.js';
-import { compareComparers, evaluateComparer, interRaterAgreement } from '../color/evaluate.js';
-import { createParentSet, deriveParentSet, validateParentSet } from '../color/parentSet.js';
-import { deltaE2000 } from '../color/space.js';
-import { css32 } from '../color/parentSets/css32.js';
-import { human32 } from '../color/parentSets/human32.js';
+import { createComparer, listComparers, compareComparers, evaluateComparer, interRaterAgreement, createParentSet, deriveParentSet, validateParentSet, deltaE2000, css32, human32 } from 'image-colors-core';
 
 const argv = process.argv.slice(2);
 const args = {};

@@ -1,4 +1,4 @@
-// color/confidence.js — Confidence is presentation: a 0–100 value derived from a
+// confidence.js — Confidence is presentation: a 0–100 value derived from a
 // Distance for display next to it. It is not a probability (CONTEXT.md).
 
 /**

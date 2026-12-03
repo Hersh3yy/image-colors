@@ -1,8 +1,13 @@
 import { describe, it, expect } from 'vitest'
-import { createComparer, withCorrections } from '@/color/comparers'
-import { assignColor } from '@/color/assign'
-import { evaluateComparer, leaveOneColourOut, topConfusions } from '@/color/evaluate'
-import { createParentSet } from '@/color/parentSet'
+import {
+  createComparer,
+  withCorrections,
+  assignColor,
+  evaluateComparer,
+  leaveOneColourOut,
+  topConfusions,
+  createParentSet,
+} from 'image-colors-core'
 
 // Two greys with a border between them. Measured with CIEDE2000: #787878 and
 // #7A7A7A fall to Dark by 2.5 and 1.0 ΔE (near-ties); from #7C7C7C up it is Light.

@@ -60,7 +60,7 @@
 <script setup>
 import { computed } from 'vue';
 import { groupColors } from '@/services/colorUtils';
-import { colorName } from '@/color/names';
+import { colorName } from 'image-colors-core';
 
 const props = defineProps({
   colors: { type: Array, required: true },

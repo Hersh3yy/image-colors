@@ -112,7 +112,7 @@ import { usePresets } from '@/composables/usePresets';
 import { useAnalysisSettings } from '@/composables/useAnalysisSettings';
 import { useParentColors } from '@/composables/useParentColors';
 import { useColorFeedback } from '@/composables/useColorFeedback';
-import { rematchImages } from '@/color/rematch';
+import { rematchImages } from 'image-colors-core';
 import { useJudgements, judgementsForSet } from '@/composables/useJudgements';
 import { useAuth } from '@/composables/useAuth';
 

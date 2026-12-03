@@ -1,4 +1,4 @@
-// color/assign.js — an Assignment: what a Comparer says about one colour.
+// assign.js — an Assignment: what a Comparer says about one colour.
 // Carries the best parent, how far it is, how far the runner-up is (the margin),
 // and the top alternatives, so a reviewer can see *why* and a Judgement can
 // disagree with something concrete.

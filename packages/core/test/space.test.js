@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import chroma from 'chroma-js'
-import { normalizeHex, isValidColor, hexToLab, labToHex, deltaE2000 } from '@/color/space'
+import { normalizeHex, isValidColor, hexToLab, labToHex, deltaE2000 } from 'image-colors-core'
 
 describe('color/space', () => {
   it('normalises hex to upper-case six digits and rejects garbage', () => {

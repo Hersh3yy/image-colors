@@ -61,8 +61,7 @@
 import { ref, onMounted } from 'vue';
 import { useParentColors } from '@/composables/useParentColors';
 import { useParentSets } from '@/composables/useParentSets';
-import { deriveParentSet } from '@/color/parentSet';
-import { createSurveyNamer } from '@/color/names';
+import { deriveParentSet, createSurveyNamer } from 'image-colors-core';
 
 const props = defineProps({
   /** The images on screen (active preset or the processed list): what derive and re-match work on. */

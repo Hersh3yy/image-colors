@@ -7,7 +7,7 @@
  */
 
 import chroma from 'chroma-js';
-import { colorName } from '@/color/names';
+import { colorName } from 'image-colors-core';
 
 export function useColorUtils() {
   /**

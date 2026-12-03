@@ -1,4 +1,4 @@
-// color/names.js — propose a human name for a colour from the xkcd survey
+// names.js — propose a human name for a colour from the xkcd survey
 // centroids (CC0). Used when a Parent Colour Set is derived from the paintings:
 // the machine finds the centres, the survey says what people call them, and a
 // person keeps or renames.

@@ -1,7 +1,13 @@
 import { describe, it, expect } from 'vitest'
-import { evaluateComparer, interRaterAgreement, compareComparers, buildEvaluationReport, margin95 } from '@/color/evaluate'
-import { createComparer } from '@/color/comparers'
-import { css32 } from '@/color/parentSets/css32'
+import {
+  evaluateComparer,
+  interRaterAgreement,
+  compareComparers,
+  buildEvaluationReport,
+  margin95,
+  createComparer,
+  css32,
+} from 'image-colors-core'
 
 const de = createComparer('deltaE2000', css32)
 const learning = createComparer('deltaE2000', css32, { judgements: [{ hex: '#808080', parentId: 'silver' }] })

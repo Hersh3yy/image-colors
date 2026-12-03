@@ -8,7 +8,7 @@
  */
 
 import { ref } from 'vue';
-import { confidenceFromDistance } from '@/color/confidence';
+import { confidenceFromDistance } from 'image-colors-core';
 
 export function useColorFeedback() {
   const selectedImage = ref(null);

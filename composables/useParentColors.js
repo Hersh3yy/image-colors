@@ -9,9 +9,7 @@
 
 import { computed, onMounted, getCurrentInstance } from 'vue';
 import { useState } from '#app';
-import { CSS32_PARENTS, css32 } from '@/color/parentSets/css32';
-import { createParentSet, slugify } from '@/color/parentSet';
-import { isValidColor, normalizeHex } from '@/color/space';
+import { CSS32_PARENTS, css32, createParentSet, slugify, isValidColor, normalizeHex } from 'image-colors-core';
 
 /** Where the working list came from: a saved/built-in set, or null for an unsaved draft. */
 export const DEFAULT_SOURCE = { id: css32.id, version: css32.version, name: css32.name, builtin: true };

@@ -1,8 +1,10 @@
 // services/imageAnalyzer.js
 import { getImageColors } from "./colorAnalysis";
-import { matchColors } from "@/color/match";
+import { matchColors, DEFAULT_COMPARER_ID, isComparerId } from 'image-colors-core';
 import { DEFAULT_MAX_IMAGE_SIZE } from "./imageAnalyzerSupport";
-import { DEFAULT_COMPARER_ID, isComparerId } from "@/color/comparers";
+// The reference (Pantone-like) list colours are named from. The core takes it
+// as a parameter, so another list in the same format can take its place.
+import referenceColors from "@/assets/processed_colors.json";
 
 /**
  * Fixed facts of the pipeline, reported with every result so older UI and
@@ -74,6 +76,7 @@ export const analyzeImage = async (
     // maxParentDistance from its parent or a near-tie (margin below
     // minParentMargin) — both in ΔE₀₀.
     const matchedColors = matchColors(analyzedColors, parentColors, {
+      referenceColors,
       comparerId: options.comparerId,
       comparerOptions: { judgements: options.learnFromCorrections ? context.judgements || [] : [] },
       problematic: { maxDistance: options.maxParentDistance, minMargin: options.minParentMargin }

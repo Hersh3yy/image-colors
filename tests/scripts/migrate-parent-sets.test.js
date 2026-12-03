@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { planImageMigration } from '../../scripts/migrate-parent-sets.mjs'
-import { human32 } from '@/color/parentSets/human32'
+import { human32 } from 'image-colors-core'
 
 describe('planImageMigration', () => {
   it('re-assigns from the stored hexes, keeps the legacy parent, and writes only schema fields', () => {

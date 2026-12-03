@@ -16,9 +16,7 @@
 // After it has run, do not re-run VAMS's `strapi:import-image-colors`: that
 // import rewrites every image from the Strapi snapshot and would undo this.
 import { fileURLToPath } from 'node:url';
-import { rematchImage } from '../color/rematch.js';
-import { human32 } from '../color/parentSets/human32.js';
-import { css32 } from '../color/parentSets/css32.js';
+import { rematchImage, human32, css32 } from 'image-colors-core';
 
 const SETS = { human32, css32 };
 

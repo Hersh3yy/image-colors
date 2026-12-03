@@ -1,4 +1,4 @@
-// color/space.js — colour-space conversions and the distances the core uses.
+// space.js — colour-space conversions and the distances the core uses.
 // Pure functions over chroma-js; nothing here knows about Vue, images or the CMS.
 import chroma from 'chroma-js';
 

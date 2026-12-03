@@ -1,9 +1,15 @@
 import { describe, it, expect } from 'vitest'
-import { rematchImage, rematchImages, isLegacyParent } from '@/color/rematch'
-import { nearestSurveyName, createSurveyNamer, colorName } from '@/color/names'
-import { deriveParentSet } from '@/color/parentSet'
-import { human32 } from '@/color/parentSets/human32'
-import { css32 } from '@/color/parentSets/css32'
+import {
+  rematchImage,
+  rematchImages,
+  isLegacyParent,
+  nearestSurveyName,
+  createSurveyNamer,
+  colorName,
+  deriveParentSet,
+  human32,
+  css32,
+} from 'image-colors-core'
 
 const legacyImage = {
   name: 'painting.jpg',

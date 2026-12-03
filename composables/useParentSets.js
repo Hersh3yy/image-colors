@@ -7,8 +7,7 @@
 
 import { computed } from 'vue';
 import { useState } from '#app';
-import { css32 } from '@/color/parentSets/css32';
-import { human32 } from '@/color/parentSets/human32';
+import { css32, human32 } from 'image-colors-core';
 
 const FUNCTIONS_BASE = '/.netlify/functions';
 

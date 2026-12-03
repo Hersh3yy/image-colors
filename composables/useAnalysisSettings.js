@@ -1,5 +1,5 @@
 import { watch } from 'vue';
-import { DEFAULT_COMPARER_ID, isComparerId } from '@/color/comparers';
+import { DEFAULT_COMPARER_ID, isComparerId } from 'image-colors-core';
 import { useStoredState } from './useStoredState';
 
 // Storage key for persisting settings

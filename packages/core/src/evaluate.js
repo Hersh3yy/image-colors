@@ -1,4 +1,4 @@
-// color/evaluate.js — the harness. A Comparer (or a Parent Colour Set version)
+// evaluate.js — the harness. A Comparer (or a Parent Colour Set version)
 // ships only when this says it agrees with people at least as well as the one in
 // use. Judgements: [{ hex, parentId, participant?, source? }].
 
@@ -171,20 +171,36 @@ export const MIN_JUDGEMENTS_FOR_VERDICT = 30;
  * @param {Array}  [input.hexes]       colours to compare on
  */
 export const buildEvaluationReport = ({ parentSet, judgements = [], hexes = [] }) => {
-  const rows = [];
+  // One entry per row: the row the panel shows, and how to build that comparer
+  // from a body of judgements (for the held-out run and for the images on screen).
+  const entries = [];
+  const heldOutRow = (id, label, make) => {
+    const learned = leaveOneColourOut(make, judgements);
+    entries.push({
+      make,
+      row: {
+        id, label, learns: true, baseline: false, heldOut: true,
+        n: learned.n, agreement: learned.agreement, top3Agreement: learned.top3Agreement, margin: margin95(learned.agreement, learned.n),
+        decidedByJudgements: learned.decidedByJudgements,
+      },
+    });
+  };
   for (const def of listComparers()) {
+    const make = (training) => createComparer(def.id, parentSet, { judgements: training });
+    // A registered comparer that uses judgements itself has no plain form:
+    // it is only ever measured held out.
+    if (def.usesJudgements) { heldOutRow(def.id, def.label, make); continue; }
     const plain = evaluateComparer(createComparer(def.id, parentSet), judgements);
-    rows.push({
-      id: def.id, label: def.label, learns: false, baseline: def.id === DEFAULT_COMPARER_ID, heldOut: false,
-      n: plain.n, agreement: plain.agreement, top3Agreement: plain.top3Agreement, margin: margin95(plain.agreement, plain.n),
+    entries.push({
+      make: () => createComparer(def.id, parentSet),
+      row: {
+        id: def.id, label: def.label, learns: false, baseline: def.id === DEFAULT_COMPARER_ID, heldOut: false,
+        n: plain.n, agreement: plain.agreement, top3Agreement: plain.top3Agreement, margin: margin95(plain.agreement, plain.n),
+      },
     });
-    const learned = leaveOneColourOut((training) => createComparer(def.id, parentSet, { judgements: training }), judgements);
-    rows.push({
-      id: `${def.id}+corrections`, label: `${def.label}, learning from corrections`, learns: true, baseline: false, heldOut: true,
-      n: learned.n, agreement: learned.agreement, top3Agreement: learned.top3Agreement, margin: margin95(learned.agreement, learned.n),
-      decidedByJudgements: learned.decidedByJudgements,
-    });
+    heldOutRow(`${def.id}+corrections`, `${def.label}, learning from corrections`, make);
   }
+  const rows = entries.map((e) => e.row);
 
   const baseline = rows.find((r) => r.baseline);
   const n = judgements.length;
@@ -196,9 +212,7 @@ export const buildEvaluationReport = ({ parentSet, judgements = [], hexes = [] }
     verdict = ahead ? { state: 'ahead', comparerId: leader.id } : { state: 'no-difference', comparerId: null };
   }
 
-  const comparersOnScreen = rows.map((r) => (r.learns
-    ? createComparer(r.id.replace(/\+corrections$/, ''), parentSet, { judgements })
-    : createComparer(r.id, parentSet)));
+  const comparersOnScreen = entries.map((e) => e.make(judgements));
 
   return {
     parentSet: { id: parentSet.id, version: parentSet.version, name: parentSet.name },

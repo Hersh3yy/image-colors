@@ -1,4 +1,4 @@
-// color/parentSet.js — a Parent Colour Set: a versioned list of named anchor
+// parentSet.js — a Parent Colour Set: a versioned list of named anchor
 // colours with STABLE IDS. Every Assignment and Judgement refers to a parent by
 // id, never by name (names get edited) and never by index (lists get reordered).
 import { kmeans } from 'ml-kmeans';

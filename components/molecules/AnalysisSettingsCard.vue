@@ -44,7 +44,7 @@
 // InfoTooltip auto-imported by Nuxt
 
 import { computed } from 'vue';
-import { listComparers, DEFAULT_COMPARER_ID } from '@/color/comparers';
+import { listComparers, DEFAULT_COMPARER_ID } from 'image-colors-core';
 
 const props = defineProps({
   analysisSettings: {

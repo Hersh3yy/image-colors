@@ -11,7 +11,7 @@
 
 import { computed } from 'vue';
 import { useState } from '#app';
-import { isValidColor, normalizeHex } from '@/color/space';
+import { isValidColor, normalizeHex } from 'image-colors-core';
 import { useStoredState, writeStored } from './useStoredState';
 
 const FUNCTIONS_BASE = '/.netlify/functions';

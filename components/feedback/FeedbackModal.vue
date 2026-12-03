@@ -125,7 +125,7 @@ import { ref, computed } from 'vue';
 import { useColorUtils } from '@/composables/useColorUtils';
 import { useJudgements } from '@/composables/useJudgements';
 import { useParentColors } from '@/composables/useParentColors';
-import { hexToLab, deltaE2000 } from '@/color/space';
+import { hexToLab, deltaE2000 } from 'image-colors-core';
 
 const props = defineProps({
   isVisible: { type: Boolean, default: false },
