@@ -9,7 +9,7 @@ netlify/functions/
 │   ├── auth.js             # signed HttpOnly session cookie; requireAuth(event) guards every data function
 │   ├── storage-config.js   # bucket / endpoint / public URL for DigitalOcean Spaces (reads env)
 │   └── vams.js             # gateway: VAMS entries ⇄ the preset shape the app speaks
-├── presets/presets.js      # GET / POST / PUT / DELETE presets (VAMS when CMS_SOURCE=vams, Strapi otherwise)
+├── presets/presets.js      # GET / POST / PUT / DELETE presets (VAMS only; answers 501 without CMS_SOURCE=vams)
 ├── parent-sets/            # GET every Parent Colour Set version / POST a new version (VAMS only)
 ├── judgements/             # GET every Judgement / POST a batch from play mode or a correction (VAMS only)
 └── upload/                 # POST an image to Spaces: logged in only, real images only (uploadRules.js), ≤ 10 MB
