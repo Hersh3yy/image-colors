@@ -47,6 +47,7 @@
         <button
           @click="analyze"
           class="flex-1 bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed"
+          data-testid="analyze"
           :disabled="presetStatus.isCreating || presetStatus.isUpdating || isProcessing || !selectedFiles.length || props.analysisStatus.total > 0"
         >
           <span v-if="props.analysisStatus.total > 0">
@@ -59,7 +60,9 @@
           v-if="hasAccess"
           @click="showSavePresetModal = true"
           class="bg-green-500 text-white px-4 py-2 rounded hover:bg-green-600 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
-          :disabled="presetStatus.isCreating || presetStatus.isUpdating || !selectedFiles.length || props.analysisStatus.total > 0"
+          :disabled="presetStatus.isCreating || presetStatus.isUpdating || presetStatus.isDeleting || !currentImages.length || props.analysisStatus.total > 0"
+          :title="currentImages.length ? 'Save the images on screen as a new preset' : 'Analyze an image first: there is nothing on screen to save'"
+          data-testid="save-as-preset"
         >
           <img src="/icons/save.svg" class="w-4 h-4" alt="" />
           <span v-if="presetStatus.isCreating">
@@ -550,11 +553,7 @@ const props = defineProps({
     type: Array,
     default: () => [],
   },
-  processedImages: {
-    type: Array,
-    required: true,
-  },
-  /** The images on screen (active preset or processed list) — for deriving and re-matching parent colours. */
+  /** The images on screen (active preset or processed list): what "Save as Preset" saves, and what deriving and re-matching parent colours work on. */
   currentImages: {
     type: Array,
     default: () => [],
@@ -578,7 +577,8 @@ const emit = defineEmits([
   "filesSelected",
   "update:colors",
   "rematch",
-  "loadPreset"
+  "loadPreset",
+  "looseImagesSaved"
 ]);
 
 // Tab configuration
@@ -598,7 +598,7 @@ const isHidden = ref(false);
 const showSavePresetModal = ref(false);
 const newPresetName = ref("");
 // Saving is done by usePresets, which resolves when the preset is written.
-const { saveAsPreset } = usePresets();
+const { saveAsPreset, activePreset } = usePresets();
 const isCreatingPreset = computed(() => props.presetStatus.isCreating);
 
 // The whole app sits behind the login (app.vue), so everything here is allowed.
@@ -617,11 +617,17 @@ const removeFile = (fileToRemove) => {
 };
 
 const analyze = () => {
+  if (!selectedFiles.value.length) return;
   // Always get the latest settings when analyzing
   emit("analyze", {
     files: selectedFiles.value,
     settings: {...settings.value}  // Spread to ensure we send a fresh copy
   });
+  // The files are handed over: an empty list means a second click cannot
+  // analyse the same images again, and the same file can be chosen once more.
+  selectedFiles.value = [];
+  if (fileInput.value) fileInput.value.value = "";
+  emit("filesSelected", []);
 };
 
 const handleImageError = (event, preset) => {
@@ -632,10 +638,16 @@ const handleImageError = (event, preset) => {
 const handleSaveAsPreset = async () => {
   if (!newPresetName.value.trim() || isCreatingPreset.value) return;
 
+  // What is on screen is what gets saved: the loaded preset's images, or the
+  // images analysed since. (It used to save the second list even when the
+  // first was on screen, and then failed with "none of the images could be saved".)
+  const wereLoose = !activePreset.value;
   // The window closes only when the preset was written; a failed save keeps the name typed.
-  if (await saveAsPreset({ name: newPresetName.value, images: props.processedImages })) {
+  if (await saveAsPreset({ name: newPresetName.value, images: props.currentImages })) {
     showSavePresetModal.value = false;
     newPresetName.value = "";
+    // They now live in the new preset, which is on screen.
+    if (wereLoose) emit("looseImagesSaved");
   }
 };
 

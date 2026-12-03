@@ -76,7 +76,6 @@
       :is-processing="isProcessing" 
       :colors="parentColors" 
       :presets="presets"
-      :processed-images="processedImages" 
       :current-images="currentImages"
       :analysis-status="analysisStatus" 
       :preset-status="presetStatus"
@@ -84,6 +83,7 @@
       @update:colors="updateParentColors"
       @rematch="handleRematch"
       @loadPreset="handleLoadPreset"
+      @looseImagesSaved="clearLooseImages"
     />
       
     <!-- Feedback System -->
@@ -291,6 +291,12 @@ const handleRematch = () => {
       (activePreset.value ? " — click 'Save Changes' to keep it." : '.'),
     'info'
   );
+};
+
+// The images analysed outside a preset were just saved as one (which is now
+// on screen): they are not a second, unsaved list any more.
+const clearLooseImages = () => {
+  processedImages.value = [];
 };
 
 const handleDeleteImage = (index) => {
