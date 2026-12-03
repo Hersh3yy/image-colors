@@ -137,8 +137,14 @@ describe('usePresets', () => {
     presets.handleLoadPreset(presets.presets.value[0])
     presets.activePresetImages.value.push(fresh('new.png'))
 
-    await presets.savePreset(presets.activePresetImages.value)
+    const onScreen = presets.activePresetImages.value
+    const firstImage = onScreen[0]
+    await presets.savePreset(onScreen)
     expect(presets.activePresetImages.value.map((i) => i.sourceImage)).toEqual(['https://files.example/a.jpg', 'https://files.example/up/new.png'])
+    // the same objects as before the save: nothing on screen has to be drawn again
+    expect(presets.activePresetImages.value).toBe(onScreen)
+    expect(presets.activePresetImages.value[0]).toBe(firstImage)
+    expect(presets.hasUnsavedChanges.value).toBe(false)
     await presets.savePreset(presets.activePresetImages.value)
     expect(upload).toHaveBeenCalledTimes(1)
     expect(http.put).toHaveBeenCalledTimes(2)

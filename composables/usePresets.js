@@ -14,7 +14,7 @@
  */
 
 import axios from "axios";
-import { computed } from 'vue';
+import { computed, nextTick } from 'vue';
 import { useState } from '#app';
 import { uploadImage } from "@/services/imageService";
 import { useNotifications } from './useNotifications';
@@ -115,14 +115,26 @@ export const usePresets = ({ http = axios, upload = uploadImage, retryDelayMs = 
   };
 
   /**
-   * After a write: show the Preset as it is now stored. From the refreshed
-   * list when it is there; otherwise from what was just sent.
+   * After a write: the Preset that was written is the loaded one, and nothing
+   * on screen counts as unsaved. When the images saved are the ones already on
+   * screen they stay the same objects and only take their stored addresses, so
+   * no image card and no chart is drawn again; images that were not in a
+   * Preset yet are put on screen as stored.
    */
-  const showSaved = (id, name, stored) => {
-    handleLoadPreset(
+  const showSaved = async (id, name, onScreen, stored) => {
+    activePreset.value =
       presets.value.find((p) => p.id === id) ||
-        { id, attributes: { Name: name, processed_images: stored, sourceImage: stored[0]?.sourceImage || null } }
-    );
+      { id, attributes: { Name: name, processed_images: stored, sourceImage: stored[0]?.sourceImage || null } };
+    if (onScreen === activePresetImages.value && onScreen.length === stored.length) {
+      onScreen.forEach((image, index) => {
+        if (image.sourceImage !== stored[index].sourceImage) image.sourceImage = stored[index].sourceImage;
+      });
+    } else {
+      activePresetImages.value = stored;
+    }
+    savedSnapshot.value = JSON.stringify(activePresetImages.value);
+    // Let the screen catch up first, so a message that follows is seen for its full time.
+    await nextTick();
   };
 
   const validateImageData = (image) => {
@@ -186,7 +198,7 @@ export const usePresets = ({ http = axios, upload = uploadImage, retryDelayMs = 
       await loadPresets();
       // The new Preset is the loaded one from here on: the next "Save Changes"
       // goes to it, not to the Preset it was copied from.
-      showSaved(response?.data?.data?.id, presetName, stored);
+      await showSaved(response?.data?.data?.id, presetName, images, stored);
       notify(`Preset "${presetName}" created and loaded`);
       return true;
     } catch (error) {
@@ -219,7 +231,7 @@ export const usePresets = ({ http = axios, upload = uploadImage, retryDelayMs = 
       await loadPresets();
       // The images on screen now carry their stored addresses, so the next
       // save does not upload the same files again.
-      showSaved(presetId, name, stored);
+      await showSaved(presetId, name, images, stored);
       notify("Preset saved");
       return true;
     } catch (error) {
