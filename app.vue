@@ -82,7 +82,7 @@
       @analyze="handleAnalysis"
       @update:colors="updateParentColors"
       @rematch="handleRematch"
-      @loadPreset="handleLoadPreset"
+      @loadPreset="loadPresetFromList"
       @looseImagesSaved="clearLooseImages"
     />
       
@@ -105,7 +105,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch } from "vue";
+import { ref, computed, onMounted, onBeforeUnmount, watch } from "vue";
 import { useImageAnalysis } from '@/composables/useImageAnalysis';
 import { usePresets } from '@/composables/usePresets';
 import { useAnalysisSettings } from '@/composables/useAnalysisSettings';
@@ -150,6 +150,7 @@ const {
   activePreset,
   activePresetImages,
   presetStatus,
+  hasUnsavedChanges,
   loadPresets,
   handleLoadPreset
 } = usePresets();
@@ -293,6 +294,24 @@ const handleRematch = () => {
   );
 };
 
+// Loading another preset replaces what is on screen: ask first when the
+// loaded one has changes that were never saved.
+const loadPresetFromList = (preset) => {
+  if (hasUnsavedChanges.value) {
+    const current = activePreset.value?.attributes?.Name || 'This preset';
+    const next = preset?.attributes?.Name || 'another preset';
+    if (!window.confirm(`"${current}" has changes that are not saved.\n\nLoad "${next}" and lose them?`)) return;
+  }
+  handleLoadPreset(preset);
+};
+
+// Closing or reloading the tab with unsaved changes: let the browser ask.
+const warnBeforeLeaving = (event) => {
+  if (!hasUnsavedChanges.value) return;
+  event.preventDefault();
+  event.returnValue = '';
+};
+
 // The images analysed outside a preset were just saved as one (which is now
 // on screen): they are not a second, unsaved list any more.
 const clearLooseImages = () => {
@@ -356,6 +375,11 @@ watch(() => authState.value.authenticated, (now, before) => {
 
 onMounted(() => {
   checkLogin();
+  window.addEventListener('beforeunload', warnBeforeLeaving);
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener('beforeunload', warnBeforeLeaving);
 });
 </script>
 

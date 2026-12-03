@@ -109,4 +109,12 @@ describe('ActivePreset', () => {
     expect(wrapper.text()).not.toContain('This action cannot be undone')
     expect(usePresets().activePreset.value).toBeNull()
   })
+
+  it('marks the preset as soon as something on screen differs from what is saved', async () => {
+    const wrapper = mountPreset()
+    expect(wrapper.find('[data-testid="unsaved-changes"]').exists()).toBe(false)
+    usePresets().activePresetImages.value[0].colors[0].color = '#FFFFFF'
+    await wrapper.vm.$nextTick()
+    expect(wrapper.get('[data-testid="unsaved-changes"]').text()).toBe('Unsaved changes')
+  })
 })

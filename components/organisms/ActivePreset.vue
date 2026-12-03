@@ -9,6 +9,14 @@
                     <span class="text-sm text-gray-500">
                         {{ images.length }} image{{ images.length !== 1 ? 's' : '' }}
                     </span>
+                    <span
+                        v-if="hasUnsavedChanges"
+                        class="text-xs font-medium text-amber-800 bg-amber-100 border border-amber-200 px-2 py-0.5 rounded"
+                        title="Something on screen differs from the saved preset. 'Save Changes' keeps it."
+                        data-testid="unsaved-changes"
+                    >
+                        Unsaved changes
+                    </span>
                 </div>
                 <div class="flex space-x-3">
                     <button
@@ -128,7 +136,7 @@ const emit = defineEmits(['reanalyze', 'deleteImage', 'selectImage', 'feedback']
 // Saving and deleting are done by usePresets, which resolves when the work is
 // done; what is running comes from its shared status (the status bar under the
 // header draws the progress bar from the same status).
-const { presetStatus, savePreset, saveAsPreset, deletePreset } = usePresets()
+const { presetStatus, hasUnsavedChanges, savePreset, saveAsPreset, deletePreset } = usePresets()
 const isSaving = computed(() => presetStatus.value.isUpdating)
 const isCreating = computed(() => presetStatus.value.isCreating)
 const isDeleting = computed(() => presetStatus.value.isDeleting)

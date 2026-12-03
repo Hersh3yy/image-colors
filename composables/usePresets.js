@@ -14,6 +14,7 @@
  */
 
 import axios from "axios";
+import { computed } from 'vue';
 import { useState } from '#app';
 import { uploadImage } from "@/services/imageService";
 import { useNotifications } from './useNotifications';
@@ -68,7 +69,15 @@ export const usePresets = ({ http = axios, upload = uploadImage, retryDelayMs = 
   const activePreset = useState('activePreset', () => null);
   const activePresetImages = useState('activePresetImages', () => []);
   const presetStatus = useState('presetStatus', idlePresetStatus);
+  // The loaded Preset's images as they were when loaded or last saved, as text.
+  const savedSnapshot = useState('activePresetSnapshot', () => '[]');
   const { notify } = useNotifications();
+
+  /**
+   * The loaded Preset shows something that is not saved: a correction, a
+   * re-match, a re-analysis, an added or removed image.
+   */
+  const hasUnsavedChanges = computed(() => Boolean(activePreset.value) && JSON.stringify(activePresetImages.value) !== savedSnapshot.value);
 
   /** A save or a delete is running: nothing else may start until it is done. */
   const isBusy = () => presetStatus.value.isCreating || presetStatus.value.isUpdating || presetStatus.value.isDeleting;
@@ -102,6 +111,7 @@ export const usePresets = ({ http = axios, upload = uploadImage, retryDelayMs = 
         ? JSON.parse(images)
         : [];
     activePresetImages.value = JSON.parse(JSON.stringify(list));
+    savedSnapshot.value = JSON.stringify(activePresetImages.value);
   };
 
   /**
@@ -233,6 +243,7 @@ export const usePresets = ({ http = axios, upload = uploadImage, retryDelayMs = 
       await http.delete(`${NETLIFY_FUNCTIONS_BASE}/presets`, { params: { presetId: activePreset.value.id } });
       activePreset.value = null;
       activePresetImages.value = [];
+      savedSnapshot.value = '[]';
       await loadPresets();
       notify("Preset deleted");
       return true;
@@ -250,6 +261,7 @@ export const usePresets = ({ http = axios, upload = uploadImage, retryDelayMs = 
     activePreset,
     activePresetImages,
     presetStatus,
+    hasUnsavedChanges,
     loadPresets,
     handleLoadPreset,
     saveAsPreset,

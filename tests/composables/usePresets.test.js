@@ -166,6 +166,40 @@ describe('usePresets', () => {
     expect(presets.activePresetImages.value).toHaveLength(2)
   })
 
+  it('knows when the loaded preset shows something that is not saved, and forgets it after a save or a reload', async () => {
+    const http = fakeHttp([serverPreset('p1', 'Room 1', [stored('a.jpg'), stored('b.jpg')])])
+    const presets = usePresets({ http })
+    expect(presets.hasUnsavedChanges.value).toBe(false) // nothing loaded
+    await presets.loadPresets()
+    presets.handleLoadPreset(presets.presets.value[0])
+    expect(presets.hasUnsavedChanges.value).toBe(false)
+
+    presets.activePresetImages.value[0].colors[0].parent = { id: 'tan', name: 'Tan', corrected: true }
+    expect(presets.hasUnsavedChanges.value).toBe(true)
+    expect(usePresets({ http }).hasUnsavedChanges.value).toBe(true) // every caller sees it
+
+    await presets.savePreset(presets.activePresetImages.value)
+    expect(presets.hasUnsavedChanges.value).toBe(false)
+
+    presets.activePresetImages.value.pop()
+    expect(presets.hasUnsavedChanges.value).toBe(true)
+    presets.handleLoadPreset(presets.presets.value[0]) // loading it again gives the saved one
+    expect(presets.hasUnsavedChanges.value).toBe(false)
+    expect(presets.activePresetImages.value).toHaveLength(2)
+  })
+
+  it('stays marked unsaved when the save failed', async () => {
+    const http = fakeHttp([serverPreset('p1', 'Room 1', [stored('a.jpg')])])
+    http.put.mockRejectedValueOnce(new Error('Network Error'))
+    const presets = usePresets({ http })
+    await presets.loadPresets()
+    presets.handleLoadPreset(presets.presets.value[0])
+    presets.activePresetImages.value[0].name = 'renamed.jpg'
+    expect(await presets.savePreset(presets.activePresetImages.value)).toBe(false)
+    expect(presets.hasUnsavedChanges.value).toBe(true)
+    expect(presets.activePresetImages.value[0].name).toBe('renamed.jpg')
+  })
+
   it('writes nothing when one image cannot be uploaded, and names it', async () => {
     const http = fakeHttp()
     const refused = Object.assign(new Error('not an image'), { status: 415 })
