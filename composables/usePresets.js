@@ -7,11 +7,16 @@
  *
  * A save is all or nothing: every image that is not in storage yet is uploaded
  * first, and the Preset is only written when all of them made it.
+ *
+ * saveAsPreset, savePreset and deletePreset each resolve when the work is
+ * done, with true or false, and say what happened themselves (useNotifications).
+ * So a button can wait for them and show that it is busy.
  */
 
 import axios from "axios";
 import { useState } from '#app';
 import { uploadImage } from "@/services/imageService";
+import { useNotifications } from './useNotifications';
 
 const NETLIFY_FUNCTIONS_BASE = "/.netlify/functions";
 const UPLOAD_CHUNK = 5;
@@ -40,6 +45,7 @@ const retryOperation = async (operation, maxRetries = 3, delayMs = 1000) => {
 export const idlePresetStatus = () => ({
   isCreating: false,
   isUpdating: false,
+  isDeleting: false,
   total: 0,     // images in the save
   current: 0,   // images dealt with so far (already stored, or uploaded now)
   failed: []    // names of images that could not be uploaded
@@ -62,6 +68,10 @@ export const usePresets = ({ http = axios, upload = uploadImage, retryDelayMs = 
   const activePreset = useState('activePreset', () => null);
   const activePresetImages = useState('activePresetImages', () => []);
   const presetStatus = useState('presetStatus', idlePresetStatus);
+  const { notify } = useNotifications();
+
+  /** A save or a delete is running: nothing else may start until it is done. */
+  const isBusy = () => presetStatus.value.isCreating || presetStatus.value.isUpdating || presetStatus.value.isDeleting;
 
   // The functions check the session cookie set at login (see useAuth); the
   // browser sends it along by itself, so there is no token to pass around.
@@ -130,31 +140,45 @@ export const usePresets = ({ http = axios, upload = uploadImage, retryDelayMs = 
     },
   });
 
-  const handleSaveAsPreset = async (presetData, onSuccess, onError) => {
-    presetStatus.value = { ...idlePresetStatus(), isCreating: true, total: presetData.images.length };
+  /**
+   * Save images as a new Preset.
+   * @returns {Promise<boolean>} true when it was written
+   */
+  const saveAsPreset = async ({ name, images }) => {
+    if (isBusy()) return false;
+    const presetName = String(name || '').trim();
+    presetStatus.value = { ...idlePresetStatus(), isCreating: true, total: images.length };
 
     try {
-      const images = await storeImages(presetData.images, presetData.name);
-      await http.post(`${NETLIFY_FUNCTIONS_BASE}/presets`, presetPayload(presetData.name, images), {
+      if (!presetName) throw new Error("the preset needs a name");
+      const stored = await storeImages(images, presetName);
+      await http.post(`${NETLIFY_FUNCTIONS_BASE}/presets`, presetPayload(presetName, stored), {
         headers: { "Content-Type": "application/json" },
         timeout: 60000,
       });
-      onSuccess("Preset created successfully");
       await loadPresets();
+      notify(`Preset "${presetName}" created`);
+      return true;
     } catch (error) {
       console.error("Failed to create preset:", error);
-      onError(`Failed to create preset: ${reason(error)}`);
+      notify(`Failed to create preset: ${reason(error)}`, 'error');
+      return false;
     } finally {
       presetStatus.value = idlePresetStatus();
     }
   };
 
-  const handleSavePreset = async (images, onSuccess, onError) => {
+  /**
+   * Save the loaded Preset with these images (all of them: the stored set is replaced).
+   * @returns {Promise<boolean>} true when it was written
+   */
+  const savePreset = async (images) => {
+    if (isBusy()) return false;
     presetStatus.value = { ...idlePresetStatus(), isUpdating: true, total: images.length };
 
     try {
       const presetId = activePreset.value?.id;
-      if (!presetId) throw new Error("Missing preset ID");
+      if (!presetId) throw new Error("no preset is loaded");
       const name = activePreset.value.attributes.Name;
 
       const stored = await storeImages(images, name);
@@ -162,26 +186,39 @@ export const usePresets = ({ http = axios, upload = uploadImage, retryDelayMs = 
         headers: { "Content-Type": "application/json" },
         timeout: 30000,
       });
-      onSuccess("Preset saved successfully");
       await loadPresets();
+      notify("Preset saved");
+      return true;
     } catch (error) {
       console.error("Preset save error:", error);
-      onError(`Failed to save preset: ${reason(error)}`);
+      notify(`Failed to save preset: ${reason(error)}`, 'error');
+      return false;
     } finally {
       presetStatus.value = idlePresetStatus();
     }
   };
 
-  const handleDeletePreset = async (onSuccess, onError) => {
+  /**
+   * Delete the loaded Preset and take it off the screen.
+   * @returns {Promise<boolean>} true when it is gone
+   */
+  const deletePreset = async () => {
+    if (isBusy() || !activePreset.value?.id) return false;
+    presetStatus.value = { ...idlePresetStatus(), isDeleting: true };
+
     try {
       await http.delete(`${NETLIFY_FUNCTIONS_BASE}/presets`, { params: { presetId: activePreset.value.id } });
       activePreset.value = null;
       activePresetImages.value = [];
       await loadPresets();
-      onSuccess("Preset deleted successfully");
-    } catch (err) {
-      onError("Failed to delete preset");
-      console.error("Preset deletion error:", err);
+      notify("Preset deleted");
+      return true;
+    } catch (error) {
+      console.error("Preset deletion error:", error);
+      notify(`Failed to delete preset: ${reason(error)}`, 'error');
+      return false;
+    } finally {
+      presetStatus.value = idlePresetStatus();
     }
   };
 
@@ -192,8 +229,8 @@ export const usePresets = ({ http = axios, upload = uploadImage, retryDelayMs = 
     presetStatus,
     loadPresets,
     handleLoadPreset,
-    handleSaveAsPreset,
-    handleSavePreset,
-    handleDeletePreset
+    saveAsPreset,
+    savePreset,
+    deletePreset
   };
 };

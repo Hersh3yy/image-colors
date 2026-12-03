@@ -43,11 +43,8 @@
         :preset="activePreset" 
         :images="activePresetImages" 
         :parent-colors="parentColors"
-        @save="handleSavePreset"
-        @delete="handleDeletePreset" 
         @reanalyze="handleReanalysis" 
         @deleteImage="handleDeleteImage"
-        @saveAsNew="handleSaveAsPreset" 
         @selectImage="colorFeedback.handleSelectImage"
         @feedback="(colorMatch) => colorFeedback.handleColorFeedback(colorMatch, feedbackManagerRef)" 
         class="mt-8"
@@ -87,7 +84,6 @@
       @update:colors="updateParentColors"
       @rematch="handleRematch"
       @loadPreset="handleLoadPreset"
-      @saveAsPreset="handleSaveAsPreset" 
     />
       
     <!-- Feedback System -->
@@ -155,10 +151,7 @@ const {
   activePresetImages,
   presetStatus,
   loadPresets,
-  handleLoadPreset,
-  handleSaveAsPreset: handlePresetSave,
-  handleSavePreset: handlePresetUpdate,
-  handleDeletePreset: handlePresetDelete
+  handleLoadPreset
 } = usePresets();
 
 // Analysis Settings — keep the whole composable: the handlers below use
@@ -268,30 +261,9 @@ const handleReanalysis = async (image, index) => {
  * ===================================
  * PRESET MANAGEMENT
  * ===================================
+ * Saving and deleting live in usePresets; the preset view and the controls
+ * panel call it themselves and wait for it.
  */
-
-const handleSaveAsPreset = async (presetData) => {
-  await handlePresetSave(
-    presetData, 
-    showNotification, 
-    (error) => showNotification(error, "error")
-  );
-};
-
-const handleSavePreset = async (images) => {
-  await handlePresetUpdate(
-    images, 
-    showNotification, 
-    (error) => showNotification(error, "error")
-  );
-};
-
-const handleDeletePreset = async () => {
-  await handlePresetDelete(
-    showNotification, 
-    (error) => showNotification(error, "error")
-  );
-};
 
 /**
  * Re-assign every colour of the images on screen to the active Parent Colour

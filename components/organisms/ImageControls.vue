@@ -534,6 +534,7 @@ import { ref, computed } from "vue";
 // Components auto-imported by Nuxt
 import { useAnalysisSettings } from '@/composables/useAnalysisSettings';
 import { useParentColors } from '@/composables/useParentColors';
+import { usePresets } from '@/composables/usePresets';
 import { useNotifications } from '@/composables/useNotifications';
 import { listComparers } from 'image-colors-core';
 
@@ -577,8 +578,7 @@ const emit = defineEmits([
   "filesSelected",
   "update:colors",
   "rematch",
-  "loadPreset",
-  "saveAsPreset"
+  "loadPreset"
 ]);
 
 // Tab configuration
@@ -597,7 +597,9 @@ const selectedFiles = ref([]);
 const isHidden = ref(false);
 const showSavePresetModal = ref(false);
 const newPresetName = ref("");
-const isCreatingPreset = ref(false);
+// Saving is done by usePresets, which resolves when the preset is written.
+const { saveAsPreset } = usePresets();
+const isCreatingPreset = computed(() => props.presetStatus.isCreating);
 
 // The whole app sits behind the login (app.vue), so everything here is allowed.
 const hasAccess = true;
@@ -629,20 +631,11 @@ const handleImageError = (event, preset) => {
 
 const handleSaveAsPreset = async () => {
   if (!newPresetName.value.trim() || isCreatingPreset.value) return;
-  
-  isCreatingPreset.value = true;
-  try {
-    await emit('saveAsPreset', {
-      name: newPresetName.value,
-      images: props.processedImages
-    });
-    
+
+  // The window closes only when the preset was written; a failed save keeps the name typed.
+  if (await saveAsPreset({ name: newPresetName.value, images: props.processedImages })) {
     showSavePresetModal.value = false;
     newPresetName.value = "";
-  } catch (error) {
-    console.error('Failed to save preset:', error);
-  } finally {
-    isCreatingPreset.value = false;
   }
 };
 

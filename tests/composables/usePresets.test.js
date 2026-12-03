@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { usePresets, isStoredImage, idlePresetStatus } from '@/composables/usePresets'
+import { useNotifications } from '@/composables/useNotifications'
 import { __resetNuxtState } from '#app'
 
 // Made-up images: two already in storage, one fresh from this browser.
@@ -34,6 +35,9 @@ const fakeHttp = (initial = []) => {
 }
 
 const uploadTo = (base = 'https://files.example/up') => vi.fn(async (img) => ({ ...img, sourceImage: `${base}/${img.name}` }))
+
+/** What the app told the user, as [message, type] pairs. */
+const said = () => useNotifications().notifications.value.map((n) => [n.message, n.type])
 
 describe('usePresets', () => {
   beforeEach(() => {
@@ -70,11 +74,10 @@ describe('usePresets', () => {
       http.held.push(serverPreset('new', body.data.Name, body.data.processed_images))
       return { data: { data: { id: 'new' } } }
     })
-    const onSuccess = vi.fn()
-    const onError = vi.fn()
 
-    await saver.handleSaveAsPreset({ name: 'Room 2', images: [stored('a.jpg'), fresh('b.png'), stored('c.jpg')] }, onSuccess, onError)
+    const ok = await saver.saveAsPreset({ name: ' Room 2 ', images: [stored('a.jpg'), fresh('b.png'), stored('c.jpg')] })
 
+    expect(ok).toBe(true)
     expect(upload).toHaveBeenCalledTimes(1)
     expect(upload.mock.calls[0][0].name).toBe('b.png')
     expect(duringWrite).toMatchObject({ isCreating: true, total: 3, current: 3, failed: [] })
@@ -85,10 +88,30 @@ describe('usePresets', () => {
       'https://files.example/up/b.png',
       'https://files.example/c.jpg',
     ])
-    expect(onSuccess).toHaveBeenCalledWith('Preset created successfully')
-    expect(onError).not.toHaveBeenCalled()
+    expect(said()).toEqual([['Preset "Room 2" created', 'success']])
     expect(saver.presetStatus.value).toEqual(idlePresetStatus())
     expect(saver.presets.value.map((p) => p.attributes.Name)).toEqual(['Room 2'])
+  })
+
+  it('resolves only when the save is done, and lets no second save start meanwhile', async () => {
+    const http = fakeHttp()
+    let release
+    http.post.mockImplementationOnce(() => new Promise((resolve) => { release = () => resolve({ data: { data: { id: 'new' } } }) }))
+    const presets = usePresets({ http })
+
+    let done = false
+    const saving = presets.saveAsPreset({ name: 'Room 2', images: [stored('a.jpg')] }).then((ok) => { done = ok })
+    await vi.waitFor(() => expect(http.post).toHaveBeenCalledTimes(1))
+    expect(done).toBe(false)
+    expect(presets.presetStatus.value.isCreating).toBe(true)
+    expect(await presets.saveAsPreset({ name: 'Again', images: [stored('a.jpg')] })).toBe(false)
+    expect(await presets.savePreset([stored('a.jpg')])).toBe(false)
+    expect(http.post).toHaveBeenCalledTimes(1)
+
+    release()
+    await saving
+    expect(done).toBe(true)
+    expect(presets.presetStatus.value.isCreating).toBe(false)
   })
 
   it('writes nothing when one image cannot be uploaded, and names it', async () => {
@@ -98,25 +121,27 @@ describe('usePresets', () => {
       if (img.name === 'bad.png') throw refused
       return { ...img, sourceImage: `https://files.example/up/${img.name}` }
     })
-    const { handleSaveAsPreset, presetStatus } = usePresets({ http, upload, retryDelayMs: 0 })
-    const onSuccess = vi.fn()
-    const onError = vi.fn()
+    const { saveAsPreset, presetStatus } = usePresets({ http, upload, retryDelayMs: 0 })
 
-    await handleSaveAsPreset({ name: 'Room 3', images: [fresh('ok.png'), fresh('bad.png')] }, onSuccess, onError)
+    const ok = await saveAsPreset({ name: 'Room 3', images: [fresh('ok.png'), fresh('bad.png')] })
 
+    expect(ok).toBe(false)
     expect(http.post).not.toHaveBeenCalled()
-    expect(onSuccess).not.toHaveBeenCalled()
-    expect(onError).toHaveBeenCalledWith('Failed to create preset: "bad.png" could not be uploaded (not an image)')
+    expect(said()).toEqual([['Failed to create preset: "bad.png" could not be uploaded (not an image)', 'error']])
     expect(upload.mock.calls.filter(([img]) => img.name === 'bad.png')).toHaveLength(1) // a refusal is not retried
     expect(presetStatus.value).toEqual(idlePresetStatus())
   })
 
-  it('refuses to save an empty preset', async () => {
+  it('refuses to save an empty preset or one without a name', async () => {
     const http = fakeHttp()
-    const onError = vi.fn()
-    await usePresets({ http }).handleSaveAsPreset({ name: 'Empty', images: [] }, vi.fn(), onError)
+    const { saveAsPreset } = usePresets({ http })
+    expect(await saveAsPreset({ name: 'Empty', images: [] })).toBe(false)
+    expect(await saveAsPreset({ name: '   ', images: [stored('a.jpg')] })).toBe(false)
     expect(http.post).not.toHaveBeenCalled()
-    expect(onError).toHaveBeenCalledWith('Failed to create preset: there are no images to save')
+    expect(said()).toEqual([
+      ['Failed to create preset: there are no images to save', 'error'],
+      ['Failed to create preset: the preset needs a name', 'error'],
+    ])
   })
 
   it('updates the loaded preset with all its images, uploading the new one first', async () => {
@@ -125,25 +150,24 @@ describe('usePresets', () => {
     const presets = usePresets({ http, upload })
     await presets.loadPresets()
     presets.handleLoadPreset(presets.presets.value[0])
-    const onSuccess = vi.fn()
 
-    await presets.handleSavePreset([stored('a.jpg'), fresh('new.png')], onSuccess, vi.fn())
+    const ok = await presets.savePreset([stored('a.jpg'), fresh('new.png')])
 
+    expect(ok).toBe(true)
     expect(http.put.mock.calls[0][0]).toBe('/.netlify/functions/presets/p1')
     expect(http.put.mock.calls[0][1].data.processed_images.map((i) => i.sourceImage)).toEqual([
       'https://files.example/a.jpg',
       'https://files.example/up/new.png',
     ])
     expect(upload).toHaveBeenCalledTimes(1)
-    expect(onSuccess).toHaveBeenCalledWith('Preset saved successfully')
+    expect(said()).toEqual([['Preset saved', 'success']])
   })
 
   it('passes on what the server said when the write is refused', async () => {
     const http = fakeHttp()
     http.post.mockRejectedValueOnce(Object.assign(new Error('Request failed with status code 422'), { response: { status: 422, data: { message: 'Could not save "a.jpg": title is required' } } }))
-    const onError = vi.fn()
-    await usePresets({ http }).handleSaveAsPreset({ name: 'Room 4', images: [stored('a.jpg')] }, vi.fn(), onError)
-    expect(onError).toHaveBeenCalledWith('Failed to create preset: Could not save "a.jpg": title is required')
+    expect(await usePresets({ http }).saveAsPreset({ name: 'Room 4', images: [stored('a.jpg')] })).toBe(false)
+    expect(said()).toEqual([['Failed to create preset: Could not save "a.jpg": title is required', 'error']])
   })
 
   it('deletes the loaded preset and clears it from the screen', async () => {
@@ -151,12 +175,23 @@ describe('usePresets', () => {
     const presets = usePresets({ http })
     await presets.loadPresets()
     presets.handleLoadPreset(presets.presets.value[0])
-    const onSuccess = vi.fn()
-    await presets.handleDeletePreset(onSuccess, vi.fn())
+    expect(await presets.deletePreset()).toBe(true)
     expect(http.delete.mock.calls[0][1]).toEqual({ params: { presetId: 'p1' } })
     expect(presets.activePreset.value).toBeNull()
     expect(presets.activePresetImages.value).toEqual([])
     expect(presets.presets.value).toEqual([])
-    expect(onSuccess).toHaveBeenCalledWith('Preset deleted successfully')
+    expect(said()).toEqual([['Preset deleted', 'success']])
+  })
+
+  it('keeps the preset on screen when it could not be deleted', async () => {
+    const http = fakeHttp([serverPreset('p1', 'Room 1', [stored('a.jpg')])])
+    http.delete.mockRejectedValueOnce(new Error('Network Error'))
+    const presets = usePresets({ http })
+    await presets.loadPresets()
+    presets.handleLoadPreset(presets.presets.value[0])
+    expect(await presets.deletePreset()).toBe(false)
+    expect(presets.activePreset.value.id).toBe('p1')
+    expect(said()).toEqual([['Failed to delete preset: Network Error', 'error']])
+    expect(presets.presetStatus.value).toEqual(idlePresetStatus())
   })
 })
