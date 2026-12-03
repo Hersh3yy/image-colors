@@ -7,6 +7,7 @@
   "exports": {
     ".": "./src/index.js",
     "./match": "./src/matching.js",
+    "./play": "./src/play.js",
     "./reference-list": "./src/referenceList.js"
   },
   "files": [

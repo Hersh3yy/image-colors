@@ -2,3 +2,4 @@
 // Pure JavaScript: no Vue, no Nuxt, no DOM, no network. Every list (parent
 // colours, reference colours, judgements) is handed in, never imported.
 export * from './matching.js';
+export * from './play.js';
