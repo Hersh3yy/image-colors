@@ -14,6 +14,18 @@ describe('image-colors-core entry points', () => {
       expect(match[name], name).toBeDefined()
   })
 
+  it('/extract, /play and /browser carry their own part; /browser loads in Node because it only touches the DOM when called', async () => {
+    const extract = await import('image-colors-core/extract')
+    const play = await import('image-colors-core/play')
+    const browser = await import('image-colors-core/browser')
+    expect(Object.keys(extract)).toEqual(expect.arrayContaining(['extractColors', 'rgbToLab', 'performKMeans']))
+    expect(Object.keys(play)).toEqual(expect.arrayContaining(['buildPlayPool', 'drawFromPool', 'playTiles']))
+    expect(Object.keys(browser).sort()).toEqual(['analyzeBlob', 'blobToPixels'])
+    const core = await import('image-colors-core')
+    expect(core.analyzePixels).toBeTypeOf('function')
+    expect(core.blobToPixels).toBeUndefined() // the main entry stays free of browser code
+  })
+
   it('/reference-list is the default list, on its own: the main entry does not carry it', async () => {
     const { REFERENCE_COLORS, default: list } = await import('image-colors-core/reference-list')
     const core = await import('image-colors-core')

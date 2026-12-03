@@ -3,4 +3,5 @@
 // colours, reference colours, judgements) is handed in, never imported.
 export * from './matching.js';
 export * from './extract.js';
+export * from './analyze.js';
 export * from './play.js';

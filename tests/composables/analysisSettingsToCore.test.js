@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 
-import { settingsToAnalysisOptions, REPRODUCIBLE_SEED } from '@/services/imageAnalyzer'
+// The contract between the app's Analysis Settings and the core's pipeline options.
+import { settingsToAnalysisOptions, REPRODUCIBLE_SEED } from 'image-colors-core'
 import { defaultSettings, validateSettingsRanges } from '@/composables/useAnalysisSettings'
 
 describe('settingsToAnalysisOptions', () => {

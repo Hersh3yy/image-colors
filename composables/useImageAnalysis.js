@@ -1,5 +1,15 @@
 import { ref } from 'vue';
-import { analyzeImage } from '@/services/imageAnalyzer';
+import { analyzeBlob } from 'image-colors-core/browser';
+// The reference (Pantone-like) list colours are named from. The core takes it
+// as a parameter, so another list in the same format can take its place.
+import { REFERENCE_COLORS } from 'image-colors-core/reference-list';
+
+/**
+ * Extract and match one image file with the core: every list it matches
+ * against (parent colours, reference colours, corrections) is handed in here.
+ */
+const analyzeImage = (file, parentColors, analysisSettings, judgements) =>
+  analyzeBlob(file, { parentSet: parentColors, referenceColors: REFERENCE_COLORS, judgements }, analysisSettings);
 
 /**
  * Composable for handling image analysis operations
@@ -47,10 +57,9 @@ export function useImageAnalysis() {
         try {
           console.log(`Analyzing image ${i+1}/${files.length}: ${file.name}`);
           
-          // Analyze the image using the image analyzer service
-          // Pass the whole settings object: analyzeImage maps every setting
+          // Pass the whole settings object: the core maps every setting
           // (incl. maxImageSize, maxIterations, reproducibleRuns) to options.
-          const result = await analyzeImage(file, parentColors, analysisSettings, { judgements });
+          const result = await analyzeImage(file, parentColors, analysisSettings, judgements);
 
           // Create a new image object with analysis results
           const newImage = {
@@ -113,7 +122,7 @@ export function useImageAnalysis() {
       const file = new File([blob], image.name, { type: blob.type });
 
       // Reanalyze with current settings
-      const result = await analyzeImage(file, parentColors, analysisSettings, { judgements });
+      const result = await analyzeImage(file, parentColors, analysisSettings, judgements);
 
       // Create updated image object, preserving the original timestamp to maintain position
       const updatedImage = {
