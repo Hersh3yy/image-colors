@@ -47,8 +47,7 @@
         <button
           @click="analyze"
           class="flex-1 bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed"
-          :disabled="presetStatus.isCreating || presetStatus.isUpdating || isProcessing || !selectedFiles.length || props.analysisStatus.total > 0 || 
-                    props.presetStatus?.isCreating || props.presetStatus?.isUpdating"
+          :disabled="presetStatus.isCreating || presetStatus.isUpdating || isProcessing || !selectedFiles.length || props.analysisStatus.total > 0"
         >
           <span v-if="props.analysisStatus.total > 0">
             Analyzing {{ props.analysisStatus.current }}/{{ props.analysisStatus.total }}...
@@ -60,12 +59,11 @@
           v-if="hasAccess"
           @click="showSavePresetModal = true"
           class="bg-green-500 text-white px-4 py-2 rounded hover:bg-green-600 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
-          :disabled="presetStatus.isCreating || presetStatus.isUpdating || !selectedFiles.length || uploadStatus.total > 0 || props.analysisStatus.total > 0 || 
-                    props.presetStatus?.isCreating || props.presetStatus?.isUpdating"
+          :disabled="presetStatus.isCreating || presetStatus.isUpdating || !selectedFiles.length || props.analysisStatus.total > 0"
         >
-          <img src="/icons/save.svg" class="w-4 h-4" alt="Save" />
-          <span v-if="uploadStatus.total > 0">
-            Saving {{ uploadStatus.current }}/{{ uploadStatus.total }}...
+          <img src="/icons/save.svg" class="w-4 h-4" alt="" />
+          <span v-if="presetStatus.isCreating">
+            Saving {{ presetStatus.current }}/{{ presetStatus.total }}...
           </span>
           <span v-else>Save as Preset</span>
         </button>
@@ -449,16 +447,16 @@
           class="w-full px-3 py-2 border rounded mb-4 focus:outline-none focus:ring-2 focus:ring-blue-500"
         />
         
-        <!-- Add upload progress information -->
-        <div v-if="uploadStatus.total > 0" class="mb-4">
+        <!-- Progress of the save (the same shared count the status bar shows) -->
+        <div v-if="presetStatus.isCreating && presetStatus.total > 0" class="mb-4">
           <div class="flex justify-between text-sm text-gray-600 mb-1">
-            <span>Uploading images...</span>
-            <span>{{ uploadStatus.current }} / {{ uploadStatus.total }}</span>
+            <span>Saving images...</span>
+            <span>{{ presetStatus.current }} / {{ presetStatus.total }}</span>
           </div>
           <div class="w-full bg-gray-200 rounded-full h-2">
             <div 
               class="bg-blue-500 h-2 rounded-full transition-all duration-300" 
-              :style="`width: ${(uploadStatus.current / uploadStatus.total) * 100}%`"
+              :style="`width: ${(presetStatus.current / presetStatus.total) * 100}%`"
             ></div>
           </div>
         </div>
@@ -496,21 +494,6 @@
       </div>
     </div>
 
-    <!-- Add to template where you handle preset saving -->
-    <div v-if="uploadStatus.total > 0" class="mt-4">
-      <div class="flex justify-between m-2">
-        <span>Uploading images...</span>
-        <span>{{ uploadStatus.current }} / {{ uploadStatus.total }}</span>
-      </div>
-      <div class="w-full bg-gray-200 rounded-full h-2">
-        <div class="bg-blue-600 h-2 rounded-full" 
-             :style="`width: ${(uploadStatus.current / uploadStatus.total) * 100}%`">
-        </div>
-      </div>
-      <div v-if="uploadStatus.failed.length" class="mt-2 text-red-600 text-sm">
-        Failed to upload {{ uploadStatus.failed.length }} images
-      </div>
-    </div>
   </div>
 
   <!-- Minimal Show Button -->
@@ -630,8 +613,6 @@ const isCreatingPreset = ref(false);
 
 // The whole app sits behind the login (app.vue), so everything here is allowed.
 const hasAccess = true;
-
-const { uploadStatus } = usePresets();
 
 const handleFileSelect = (event) => {
   selectedFiles.value = [...event.target.files];

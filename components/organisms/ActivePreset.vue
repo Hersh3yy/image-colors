@@ -49,28 +49,6 @@
             </div>
         </div>
 
-        <!-- Add upload progress bar when saving -->
-        <div v-if="isSaving && uploadStatus.total > 0" class="mb-4">
-            <div class="flex justify-between text-sm text-gray-600 mb-1">
-                <span>Uploading images...</span>
-                <span>{{ uploadStatus.current }} / {{ uploadStatus.total }}</span>
-            </div>
-            <div class="w-full bg-gray-200 rounded-full h-2">
-                <div 
-                    class="bg-blue-500 h-2 rounded-full transition-all duration-300" 
-                    :style="`width: ${(uploadStatus.current / uploadStatus.total) * 100}%`"
-                ></div>
-            </div>
-            <div v-if="uploadStatus.failed.length" class="mt-2">
-                <p class="text-amber-600">
-                    Failed uploads: {{ uploadStatus.failed.length }}
-                    <button @click="showFailedUploads = true" class="text-blue-500 hover:underline ml-2">
-                        View details
-                    </button>
-                </p>
-            </div>
-        </div>
-
         <!-- Image Results -->
         <div class="space-y-4">
             <div v-for="(image, index) in images" :key="index" class="relative">
@@ -146,7 +124,8 @@ const props = defineProps({
 
 const emit = defineEmits(['save', 'delete', 'reanalyze', 'deleteImage', 'saveAsNew', 'selectImage', 'feedback'])
 
-const { uploadStatus } = usePresets()
+// The shared progress of a save; the status bar under the header draws the bar.
+const { presetStatus } = usePresets()
 const isSaving = ref(false)
 const isDeleting = ref(false)
 const showDeleteModal = ref(false)
@@ -155,8 +134,8 @@ const showSaveAsNewModal = ref(false)
 const newPresetName = ref('')
 
 const uploadProgress = computed(() => {
-    if (!uploadStatus.value.total) return ''
-    const percentage = Math.round((uploadStatus.value.current / uploadStatus.value.total) * 100)
+    if (!presetStatus.value.total) return ''
+    const percentage = Math.round((presetStatus.value.current / presetStatus.value.total) * 100)
     return `${percentage}%`
 })
 
