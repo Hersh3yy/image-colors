@@ -17,7 +17,10 @@
   <OrganismsLoginScreen v-else-if="!auth.authenticated" />
   <div v-else class="min-h-screen bg-gray-100">
     <!-- Header -->
-    <OrganismsAppHeader ref="headerRef" @training="showEvaluation = true" @logout="logout" />
+    <OrganismsAppHeader @training="showEvaluation = true" @logout="logout" />
+
+    <!-- Messages to the user: one list, always on screen -->
+    <MoleculesNotificationList />
     
     <!-- Status Bar -->
     <MoleculesAppStatus 
@@ -115,6 +118,7 @@ import { useColorFeedback } from '@/composables/useColorFeedback';
 import { rematchImages } from 'image-colors-core';
 import { useJudgements, judgementsForSet } from '@/composables/useJudgements';
 import { useAuth } from '@/composables/useAuth';
+import { useNotifications } from '@/composables/useNotifications';
 
 /**
  * Add Highcharts script for data visualization
@@ -179,7 +183,6 @@ const setJudgements = computed(() => judgementsForSet(allJudgements.value, activ
  * REFS AND STATE
  * ===================================
  */
-const headerRef = ref(null);
 const feedbackManagerRef = ref(null);
 const showEvaluation = ref(false);
 
@@ -210,11 +213,10 @@ const currentImages = computed(() => {
  */
 
 /**
- * Display a notification message
+ * Display a notification message (one shared list, see useNotifications)
  */
-const showNotification = (message, type = "success") => {
-  headerRef.value?.showNotification(message, type);
-};
+const { notify } = useNotifications();
+const showNotification = (message, type = "success") => notify(message, type);
 
 /**
  * Handle image analysis request

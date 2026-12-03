@@ -527,19 +527,6 @@
       </svg>
     </button>
   </div>
-
-  <!-- Toast Notification -->
-  <div 
-    v-if="toast.visible" 
-    class="fixed bottom-4 left-1/2 transform -translate-x-1/2 px-4 py-2 rounded-md shadow-lg z-[100] transition-opacity"
-    :class="{
-      'bg-green-500 text-white': toast.type === 'success',
-      'bg-blue-500 text-white': toast.type === 'info',
-      'bg-red-500 text-white': toast.type === 'error'
-    }"
-  >
-    {{ toast.message }}
-  </div>
 </template>
 
 <script setup>
@@ -547,6 +534,7 @@ import { ref, computed } from "vue";
 // Components auto-imported by Nuxt
 import { useAnalysisSettings } from '@/composables/useAnalysisSettings';
 import { useParentColors } from '@/composables/useParentColors';
+import { useNotifications } from '@/composables/useNotifications';
 import { listComparers } from 'image-colors-core';
 
 const comparers = listComparers();
@@ -675,21 +663,8 @@ const handleUpdateSettings = () => {
   }
 };
 
-// Toast notification state
-const toast = ref({
-  visible: false,
-  message: '',
-  type: 'info'
-});
-
-const showToast = (message, type = 'info') => {
-  toast.value = { visible: true, message, type };
-  
-  // Hide toast after 3 seconds
-  setTimeout(() => {
-    toast.value.visible = false;
-  }, 3000);
-};
+// Messages go to the app's one list (useNotifications).
+const { notify: showToast } = useNotifications();
 
 const handleResetParentColors = () => {
   // Shared state: resetting here is visible to app.vue as well (no emit — an

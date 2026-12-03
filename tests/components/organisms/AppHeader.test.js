@@ -12,11 +12,4 @@ describe('AppHeader', () => {
     expect(wrapper.emitted('training')).toHaveLength(1)
     expect(wrapper.emitted('logout')).toHaveLength(1)
   })
-
-  it('still shows a notification when asked', async () => {
-    const wrapper = mount(AppHeader)
-    wrapper.vm.showNotification('Saved', 'success')
-    await wrapper.vm.$nextTick()
-    expect(wrapper.text()).toContain('Saved')
-  })
 })

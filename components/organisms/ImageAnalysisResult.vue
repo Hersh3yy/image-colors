@@ -30,19 +30,12 @@
       @close="showScreenshotModal = false"
       @download="handleScreenshotDownload"
     />
-
-    <!-- Toast Notification -->
-    <MoleculesToastNotification
-      v-if="showToast"
-      :message="toastMessage"
-      :type="toastType"
-      @close="hideToast"
-    />
   </div>
 </template>
 
 <script setup>
 import { ref } from 'vue';
+import { useNotifications } from '@/composables/useNotifications';
 // Components auto-imported by Nuxt
 
 const props = defineProps({
@@ -77,9 +70,7 @@ const emit = defineEmits(["reanalyze", "delete", "error", "feedback"]);
 
 // Local state
 const showScreenshotModal = ref(false);
-const showToast = ref(false);
-const toastMessage = ref('');
-const toastType = ref('success');
+const { notify: showToastMessage } = useNotifications();
 
 /**
  * Handle copy functionality with toast feedback
@@ -100,26 +91,5 @@ const handleCopy = (colorCode) => {
 const handleScreenshotDownload = () => {
   showToastMessage('Screenshot downloaded successfully!', 'success');
   showScreenshotModal.value = false;
-};
-
-/**
- * Show toast message
- */
-const showToastMessage = (message, type = 'success') => {
-  toastMessage.value = message;
-  toastType.value = type;
-  showToast.value = true;
-  
-  // Auto-hide after 3 seconds
-  setTimeout(() => {
-    hideToast();
-  }, 3000);
-};
-
-/**
- * Hide toast
- */
-const hideToast = () => {
-  showToast.value = false;
 };
 </script>
