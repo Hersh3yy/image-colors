@@ -1,6 +1,6 @@
 {
   "name": "image-colors-core",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "The colour core of Image Colors: extract a painting's dominant colours and match each to a parent colour and a reference name.",
   "private": true,
   "type": "module",

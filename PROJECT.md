@@ -10,11 +10,11 @@
 
 **What it is** · A Nuxt app that reads a painting, finds its dominant colours, sorts each one under a parent colour and names it from a Pantone-like reference list, and saves sets of analysed paintings as presets. Client: the painter Itamar Gilboa (docs before 2026-11-15 say Benjamin Gijzel; that was wrong). Nothing is signed; Itamar sells screenshots of the parent-colour chart and wants the tool to stay exclusive. Two tracks since 2026-11-15: `v1` is Itamar's app, `V2` is Hiren's own product, and both are meant to share one colour library. Long-term question: which colours evoke which moods in museum paintings.
 **Stack** · Nuxt 3 · Vue 3 · Tailwind · Netlify Functions · DO Spaces · VAMS (Hiren's CMS) · chroma-js + ml-kmeans
-**Status** · 🟡 December sprint item is `V2b`, the colour library as its own package. `v1` and `V2` are green (134 and 128 tests, both builds) and pushed; neither is live. This laptop's checkout moved from the superseded `image-colors-v2` to `v1` on 2026-12-01.
+**Status** · 🟡 December sprint item is `V2b`, the colour library as its own package. `v1` and `V2` are green (134 and 128 tests, both builds) and pushed; neither is live. Since 2026-12-03 the package exists on branch `feat/image-colors-core` (not pushed, not merged): `image-colors-core` 1.0.0 in `packages/core`, 163 tests and the build green, the app running on it; overrides (steps 7 and 9) wait for Hiren's yes on the format. This laptop's checkout moved from the superseded `image-colors-v2` to `v1` on 2026-12-01.
 **Repo** · GitHub `Hersh3yy/image-colors` · work branches `v1` (Itamar's app, becomes `main` at go-live) and `V2` (Hiren's product); `V2b` gets its own branch `feat/image-colors-core` cut from `v1`. `image-colors-v2` is superseded and waits for deletion (see Issues).
 **Hosting** · Netlify serves `main` (the old app with the `?access=` token) · files on the `bengijzel` DO Spaces bucket · content on VAMS (`app.use-vams.me`)
 **ClickUp** · list `901507464634`
-**Last assessed** · 2026-12-01
+**Last assessed** · 2026-12-03
 
 <!-- plain-words: the paragraph below feeds the Image Colors section on hiren.ninja -->
 In plain words: Image Colors looks at a photo of a painting and tells you which colours it is made of and how much of each. It then sorts every colour under a short list of main colours that the painter chose, like Ochre or Slate Grey, and gives it the nearest name from a large reference list of printing colours. The part that does the looking and sorting is now being lifted out of the app into a separate colour engine. You hand it the painting, the painter's main colours and the reference list, and it hands back the matches. When the painter disagrees with a match, they can write down a rule, "this shade is Ochre", and the engine follows that rule from then on. Nothing is guessed by a trained model. The painter's own rules decide.
@@ -26,7 +26,9 @@ In plain words: Image Colors looks at a photo of a painting and tells you which 
 ```bash
 git checkout v1            # or V2; image-colors-v2 is the old base
 npm ci
-npx vitest run             # v1: 28 files, 134 tests green (2026-12-01); V2: 27 files, 128 tests
+npx vitest run             # v1: 28 files, 134 tests green (2026-12-01); V2: 27 files, 128 tests;
+                           # feat/image-colors-core: 32 files, 163 tests (2026-12-03), the app and the package in one run
+npm test --prefix packages/core   # feat/image-colors-core: the package alone, in plain Node (13 files, 76 tests)
 npm run build              # green on both; never while the dev server is up, it wipes .nuxt and kills netlify dev
 npm run dev                # UI only; the functions 404, so no presets and no judgements
 npm run eval               # harness: Comparers on the corpus dump, Judgements, derive a Parent Colour Set
@@ -83,11 +85,14 @@ The colour work moved on the other laptop between 2026-10-30 and 2026-11-16, and
 |---|---|---|
 | housekeeping | `image-colors-v2` is superseded: `V2` contains it entirely, and it is 38 commits behind `origin/V2` and 60 behind `origin/v1`. It still carries TensorFlow, the old matcher and the 2026-11-06 map, so nobody should build on it. This laptop's checkout left it for `v1` on 2026-12-01. Delete it locally and on origin once Hiren agrees (rule 3) | `git branch -a` |
 | serious | The public copy drafted for hiren.ninja names Benjamin Gijzel as the client and links coloranalyzer.info; the client is Itamar Gilboa, the `v1` plan names coloranalyzer.art, and Itamar wants the tool exclusive. Check with him before the Image Colors section goes public | `hiren-ninja/docs/revamp-copy.md:43,126-142` |
-| open | `color/reference.js` imports the Pantone list through the Nuxt alias `@/assets`. It is the only thing that stops `color/match.js` and `color/index.js` from loading in plain Node (probe, 2026-12-01). `V2b` step 3 | `color/reference.js:4` on `v1`/`V2` |
-| open | `services/colorAnalysis.js` and `services/imageAnalyzer.js` import without file extensions, so plain Node cannot load them; `imageAnalyzerSupport.js` loads fine | `V2b` steps 4 and 5 |
+| closed on `feat/image-colors-core` | The reference list is handed to the core as a parameter (`createReferenceIndex(list)`, `matchColors(…, { referenceColors })`); every module of the package loads in plain Node | `packages/core/src/reference.js` |
+| closed on `feat/image-colors-core` | Extraction and the Facade moved into the package with explicit `.js` imports; `services/` holds only `colorUtils.js` and `imageService.js` | `packages/core/src/{extract,analyze,browser}.js` |
+| open | `netlify dev` and npm workspaces do not go together here: with `"workspaces"` in the root `package.json`, netlify-cli takes `packages/core` for the site folder, compiles the functions into it, and every function answers 500 (the login included). Found in the browser pass on 2026-12-03. The package is therefore linked as `"image-colors-core": "file:packages/core"`, not as a workspace; do not add `workspaces` back without testing `netlify dev`. Not checked: a real Netlify build of this branch | root `package.json` |
+| open | The dev server cannot run from a folder whose path has a dot-folder in it (a git worktree under `.claude/worktrees/`, for example): the file watcher then stops skipping `node_modules` and dies with `EMFILE: too many open files`. Tests and `npm run build` are fine there. For a browser check, export the branch to a plain folder first | Nuxt / Vite watcher |
+| open | When learning from corrections decides a near-tie, `parent.margin` comes out negative (the runner-up is nearer than the chosen parent). It is what `v1` did before the package, and the golden test now freezes it; decide whether a decided match should carry a margin at all | `packages/core/src/assign.js` |
 | open | The VAMS seeder change `v1` needs (a `judgement` entry type, `source_image_url` optional) exists only as `docs/vams-image-colors-seeder.patch` on `v1`. This laptop's VAMS `main` still lists three Image Colors types and has `source_image_url` required. Prod needs it before `v1` goes live | `VAMS/database/seeders/ImageColorsSeeder.php:32,107` |
 | open | The 2026-11-16 merges into `v1` and `V2` dropped the `V2b` and `V1g` lines from both maps; their ClickUp tasks are still open. Restored in this map on `v1`; `V2`'s map still lacks them | `PROJECT.md` on `V2` |
-| future | The Pantone-like list (`assets/processed_colors.json`, 432 KB, 2,310 entries) has no recorded source or licence. It must stay out of any published package; inject it | `assets/processed_colors.json` |
+| future | The Pantone-like list (2,310 entries) has no recorded source or licence. Hiren's call on 2026-12-02: it ships with the package anyway, under its own entry point, and stays swappable (any list of `{ pantone, name, hex }` takes its place). Still to settle before anything is published or shown publicly | `packages/core/src/referenceList.js` on `feat/image-colors-core` |
 | open | Server rendering buys this app nothing and caused two bugs (stored state reset on load, a hydration mismatch). Candidate `ssr: false`, Hiren's call: it changes the Netlify output | `nuxt.config.ts` |
 | open | Upload progress bars never show: `uploadStatus` is a per-call ref, so `ImageControls` and `ActivePreset` own private copies (still true on `v1`) | `composables/usePresets.js:28` |
 | open | VAMS throttles entries at 60 requests a minute per key; a 13-image save sits close to it | `VAMS/routes/api.php` |
@@ -126,6 +131,33 @@ flowchart LR
     APP -->|"pixels, Parent Colour Set, reference list, judgements, overrides"| CORE["image-colors-core in packages/core"]
     CORE -->|"Processed Image result, same shape as today"| APP
 ```
+
+### The package as built (2026-12-03, branch `feat/image-colors-core`)
+
+One package, `image-colors-core` 1.0.0, in `packages/core`. It is plain JavaScript, `private`, and published nowhere. Its README has the API; in short:
+
+| Import | What it gives | Needs a browser |
+|---|---|---|
+| `image-colors-core` | everything pure: `analyzePixels` (extract and match in one call), the extractor, the matcher, the game logic | no |
+| `image-colors-core/extract` | `extractColors(pixels, options)`: pixels in, dominant colours with their share out | no |
+| `image-colors-core/match` | Parent Colour Sets, the Comparer registry (`createComparer`, `registerComparer`), `matchColors`, `rematchImage`, names, the evaluation harness | no |
+| `image-colors-core/play` | the colour matching game's logic, carried over from `V2` | no |
+| `image-colors-core/browser` | `blobToPixels(file)` and `analyzeBlob(file, lists, settings)`: the only code that touches a canvas | yes |
+| `image-colors-core/reference-list` | the default Pantone-like list, slimmed to `{ pantone, name, hex }` | no |
+
+The app on this branch imports the package by name only. `composables/useImageAnalysis.js` calls `analyzeBlob(file, { parentSet, referenceColors, judgements }, settings)`; `color/` and the three pipeline files in `services/` are gone. The result shape below is unchanged and frozen by `packages/core/test/golden.test.js`. Until this branch is merged, the two paragraphs above ("The pipeline on `v1` today", "Where the lists come from today") still describe `v1`.
+
+How a branch picks up a new version of the package. Package work happens in commits that touch only `packages/core/` and raise `version` in its `package.json`. A release gets a git tag `core-vX.Y.Z` (local until Hiren pushes it). The other branch takes it with `git checkout core-vX.Y.Z -- packages/core`, then `npm install` and `npx vitest run`, as one commit. `v1` gets 1.0.0 by merging `feat/image-colors-core` (a fast-forward, Hiren's call). A project outside this repository (the demos planned for hiren.ninja) takes the file `npm pack` makes in `packages/core` and depends on it with `"image-colors-core": "file:vendor/image-colors-core-1.0.0.tgz"`.
+
+What `V2` still has to do to adopt it:
+
+1. Catch up on `v1` first: `V2` lacks `v1`'s 18 commits (the login, the upload rules, the clean-up). Merge `v1` (or `feat/image-colors-core`, which contains it) into `V2`; expect conflicts in `color/`, `services/imageAnalyzer.js`, `services/colorUtils.js` and `services/imageService.js`.
+2. Delete `V2`'s `color/` and the three pipeline files in `services/`, and point its imports at `image-colors-core` (the same change this branch made, plus `PlayMode.vue` and `tests/color/play.test.js`, which now import `image-colors-core/play`).
+3. Register `V2`'s own Comparers at app start, in one file: `registerComparer(META, createOklabComparer)` for OKLab (it needs `hexToOklab` and `oklabDistance`, which stay in `V2` or move into the package's `space.js` in a 1.1.0). Its `deltaE2000+judgements` Comparer is the same algorithm as the package's corrections Decorator: either drop it and use `comparerOptions.judgements` (results are then stamped `deltaE2000+corrections`), or register it with `usesJudgements: true` to keep the old id.
+4. `V2` always passed judgements to the Comparer; the package's Facade passes them only when `settings.learnFromCorrections` is on. Decide which `V2` wants and set the setting accordingly.
+5. `V2`'s Evaluation panel read `rows` with `heldOut`; the package's report has those fields plus `learns`, and one plain and one learning row per metric. Check the panel against it.
+6. `referenceHexes()` (colours to play with when no image is loaded) is now `createReferenceIndex(list).hexes()`.
+7. Run `V2`'s 128 tests and a browser pass (in a folder without a dot-folder in its path, see Issues).
 
 ### Where the 2026-11-06 design and the code have drifted
 
@@ -240,6 +272,13 @@ The UI reads `parent.distance` (18 places), `parent.hex` (15), `parent.name` (11
 
   Each step is one commit that works on its own. Code changes start only after Hiren's green light.
 
+  Progress, 2026-12-03, on `feat/image-colors-core` (not pushed, not merged): steps 1 to 6, 8 and 10 are done; steps 7 and 9 (overrides) wait for Hiren's yes on the format below. Where the build left the written steps, and why:
+  - Step 2: no npm workspace. The package is linked with `"image-colors-core": "file:packages/core"`, because `netlify dev` breaks on a workspace (Issues). The checks of step 2 hold either way.
+  - Steps 3 to 5 each switched the app's imports for the part they moved, instead of leaving all of it to step 8: otherwise the commits in between would not have run. Step 8 was then only the checks.
+  - Hiren's decisions of 2026-12-02 were added: the reference list ships in the package under its own entry point (so step 10's "no `processed_colors.json`" became "the list is in `src/referenceList.js`, and nothing loads it unless it asks"), and the game logic from `V2` is in the package as `image-colors-core/play`.
+  - Step 6: the golden test has two Judgements and no Overrides yet; add the two Overrides with step 7 and regenerate (`UPDATE_GOLDEN=1 npm test --prefix packages/core`).
+  - Step 8's browser pass (2026-12-03, local VAMS): the presets and the saved parent sets load, a new image is analysed through the UI, and a re-match against `human-32` moves its colours. Not done: a correction with learning switched on, because it stores a Judgement in VAMS; that path is covered by the package's tests only.
+
   1. Base. Cut `feat/image-colors-core` from `origin/v1`. Not from `image-colors-v2` (stale, still has TensorFlow) and not from `main`. Run `npm ci`, `npx vitest run` and `npm run build` before changing anything. Check: 28 files and 134 tests green, build green, as on 2026-12-01.
   2. Workspace. Root `package.json` gets `"workspaces": ["packages/*"]`. `packages/core/package.json`: name `image-colors-core`, `"private": true` until the publish decision, `"type": "module"`, `exports` `"."` to `./src/index.js` and `"./browser"` to `./src/browser.js`, dependencies `chroma-js` and `ml-kmeans` only. Check: after `npm install`, `node -e "import('image-colors-core').then(m => console.log(Object.keys(m).length))"` from the repo root prints a number.
   3. Move `color/`. `git mv color packages/core/src` so history follows. Two changes only. `reference.js` stops importing `@/assets/processed_colors.json`: a new `createReferenceIndex(list)` prepares the list once, `findClosestReferenceColor(hex, index)` takes it, and `matchColors` gets `options.referenceColors`; without a list, `pantone` is the empty field the code already returns when nothing matches. And the registry exports `registerComparer(meta, create)`, so `V2` can add OKLab and its judgement Comparer later without a fork. Check: `grep -rn "@/" packages/core` finds nothing; a test registers a dummy Comparer; the plain-Node probe loads every module.
@@ -334,6 +373,12 @@ B1 is ticked on 2026-12-01: on both `v1` and `V2` there is one confidence curve,
 ---
 
 ## Diary
+
+### 2026-12-03 — the colour core is a package (`feat/image-colors-core`, in a worktree; `v1` untouched)
+- Built `V2b` steps 1 to 6, 8 and 10 on `feat/image-colors-core`, cut from `origin/v1` (`5b73a94`). `image-colors-core` 1.0.0 lives in `packages/core`: `color/` moved in with its history, the extraction maths and the Facade followed, and the app now imports the package by name only. One call extracts and matches (`analyzePixels` on pixels, `analyzeBlob` on a file). Tests went from 134 to 163 (76 of them in the package, in plain Node); the build is green and a little smaller (3.34 MB).
+- On Hiren's word of 2026-12-02: one package, not two; the reference list ships with it under its own entry point and stays swappable; the game logic from `V2` is in it, for the demos planned on hiren.ninja.
+- The browser pass found what the tests could not: with npm workspaces, `netlify dev` broke every function. Fixed by linking the package as a local folder dependency (Issues). It also showed the dev server cannot run from a worktree under a dot-folder; the pass was run from an export of the branch in a temp folder.
+- Not done: overrides (steps 7 and 9, waiting for the format decision), the VAMS seeder patch that goes with step 9, a correction with learning in the browser, a real Netlify build of this branch, a ClickUp sync. Nothing pushed, nothing published, `main` and `~/Code/VAMS` untouched. How branches pick up a version and what `V2` still has to do are in Guide.
 
 ### 2026-12-01 — map brought up to date for the December sprint (this laptop)
 - Found that this checkout never followed the other laptop: `image-colors-v2` is 38 commits behind `origin/V2` and 60 behind `origin/v1`, and both contain it. Rebuilt this map from the `v1` map (the newest, 2026-11-15) instead of the 2026-11-06 one, so the entries below include the ones written on the other laptop. `git fetch --all --prune` ran first; it only moves remote-tracking refs.

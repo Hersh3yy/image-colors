@@ -4,10 +4,10 @@ Written 2026-11-15 on branch `v1` (cut from `V2` at `c8d5e36`). Client: Itamar G
 
 ## How matching works in v1 (the design)
 
-- **Strategy** — a *Comparer* ranks the parent colours of a set for one colour. They are registered in `color/comparers/index.js` and picked by id. v1 registers one metric, CIEDE2000. Adding a metric is one file plus one line. It should only become the default when the Training panel shows it agrees with Itamar's corrections more often.
-- **Decorator** — "Learn from my corrections" (`color/comparers/withCorrections.js`) wraps whichever metric is chosen. Near-ties follow the corrections made on similar colours. It never overrides a clear match and can be switched off without losing anything. This is v1's model training: the corrections are the model.
+- **Strategy** — a *Comparer* ranks the parent colours of a set for one colour. They are registered in `packages/core/src/comparers/index.js` and picked by id. v1 registers one metric, CIEDE2000. Adding a metric is one file plus one line. It should only become the default when the Training panel shows it agrees with Itamar's corrections more often.
+- **Decorator** — "Learn from my corrections" (`packages/core/src/comparers/withCorrections.js`) wraps whichever metric is chosen. Near-ties follow the corrections made on similar colours. It never overrides a clear match and can be switched off without losing anything. This is v1's model training: the corrections are the model.
 - **Parent Colour Sets** are plain data: versioned, stable ids per parent, saved on VAMS, re-matchable from the stored colours. Swapping "colour profiles" means loading another set (Parent Colors tab) and/or switching learning on (Settings).
-- **One grouping, one name.** Colours are grouped only by their parent colour (chart, swatches and screenshot agree). They are named only from the colour survey (`color/names.js`). The HSL "family" rules and the grayscale rule are gone.
+- **One grouping, one name.** Colours are grouped only by their parent colour (chart, swatches and screenshot agree). They are named only from the colour survey (`packages/core/src/names.js`). The HSL "family" rules and the grayscale rule are gone.
 
 ## Done on `v1`
 
