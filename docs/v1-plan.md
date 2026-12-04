@@ -70,7 +70,7 @@ The first live deploy should check one login, one preset load, and one save.
 
 ## Left for v1
 
-1. **Go live.** Seed the VAMS entry types on prod: the `judgement` type, and `source_image_url` optional. That change is uncommitted in `~/Code/VAMS`, and pushing VAMS `main` deploys. Then run `scripts/migrate-parent-sets.mjs --apply` on prod. Set Netlify env: `APP_PASSWORD`, `APP_SESSION_SECRET`, `CMS_SOURCE=vams`, `VAMS_API_KEY`; remove `PRESET_ACCESS_TOKEN` and `NUXT_PUBLIC_PRESET_ACCESS_TOKEN`. Merge `v1` into `main` (Netlify deploys `main`) and smoke-test.
+1. **Go live.** See "Go-live checklist" below (rewritten 2026-12-04; the older one-paragraph version left out the fresh import and the way back).
 2. **Clean the bucket.** Anyone could upload until now. List `image-colors/` on the `bengijzel` Space and remove anything that is not one of the presets' images. This needs the Spaces keys, which are not in the local `.env`.
 3. **Ask for a Chrome review** once the site is clean, if it is still flagged (Google Search Console → Security issues).
 4. **Parent-colour workshop with Itamar.** Derive a set from his presets, rename it, and save it as his version.
@@ -79,6 +79,52 @@ The first live deploy should check one login, one preset load, and one save.
    - split `ImageControls` (≈ 670 lines);
    - rewrite the outdated `README.md`.
 6. **Decide on server rendering.** It gains this app nothing and caused two bugs. `ssr: false` changes the Netlify output: Hiren's call.
+
+## Go-live checklist (2026-12-04)
+
+Hiren's choice on 2026-12-04: the fixes reach the live site by putting `v1` live, not by patching `main`. Nothing below has been done. Each step says whose hand it needs.
+
+### What would go live
+
+`v1` moved forward to the branch `claude/image-colors-ui-1d1b05` (19 commits: the colour core as a package, then the preset-saving repair), and then `main` moved forward to `v1` (103 commits). Both are plain fast-forwards: `main` is an ancestor of the branch, and `git merge-tree` reports no conflict.
+
+### Checked on 2026-12-04, on this laptop
+
+- A clean copy installs from the lock file (`npm ci`) and builds the way Netlify does (`netlify build --offline`): the site and all five functions (auth, presets, parent-sets, judgements, upload). Node 24 here.
+- 195 tests green, `npm run build` green.
+- A preset shaped like the ones production holds (old parent name per colour, no ids, no parent-set stamp) loads without errors. Its circle chart shows the old names, as the live site does. A correction, Save Changes, a re-match and a Reanalyze all work on it. Tried on the local VAMS with a throwaway preset.
+
+### Not checkable from here
+
+- Netlify's settings: build command, Node version, environment variables.
+- Production VAMS: whether it has the `judgement` type, and whether it holds everything Itamar saved.
+- The production key.
+
+### To decide first (Hiren)
+
+1. **Has Itamar saved anything on the live site since 1 October 2026?** The live site still writes to Strapi; VAMS holds the import of 2026-10-01 (22 presets, 173 images). Anything saved since then is in Strapi only and would be missing after the switch. If yes, or if unsure: take a fresh Strapi snapshot and run `strapi:import-image-colors` on production VAMS first (a VAMS-side job), and ask Itamar not to save during the switch.
+2. **Do not run `scripts/migrate-parent-sets.mjs --apply` on production at go-live** (my advice; it was step two of the old list). It re-assigns every colour of every saved image against the `human-32` set: on the local copy, 50 old parent names became 32. That changes the inner ring of every saved circle chart, the chart Itamar sells and is attached to. Without the migration the saved charts stay as they are, and he can re-match one preset at a time ("Re-match images against this set", then Save Changes) when he wants to.
+3. **The `judgement` type on production VAMS.** Corrections are stored there. It arrives with the VAMS seeder commit, which is on the local VAMS `main` and not pushed; pushing VAMS `main` deploys, and the VAMS thread ties it to the Coolify move. The app runs without it: a correction still changes the row, and its Judgement waits in that browser's queue until the type exists (read from `useJudgements.js`: a refused request is not counted as an attempt; not tried against a VAMS without the type). For the learning sprint the type should be there before Itamar makes many corrections.
+4. **Leave `fix/live-lab-counting` unmerged.** `v1` already counts colour shares in LAB. Merging that branch into `main` first makes the later move to `v1` conflict in three files under `services/` (checked with `git merge-tree`).
+
+### The switch, in order
+
+| # | Step | Whose hand |
+|---|---|---|
+| 1 | Fresh import, if decision 1 says so | Hiren, on VAMS |
+| 2 | Netlify, environment variables: add `APP_PASSWORD`, `APP_SESSION_SECRET` (16 or more random characters), `CMS_SOURCE=vams`, `VAMS_API_KEY` (Itamar's key in VAMS). Keep the two Spaces keys. **Leave the old variables in place for now** (`PRESET_ACCESS_TOKEN`, `NUXT_PUBLIC_PRESET_ACCESS_TOKEN`, `PRESET_CREATION_TOKEN`): the old app needs them if we go back | Hiren |
+| 3 | Netlify, build settings: build command `npm run build`, publish directory `dist`, Node 20 or newer. The branch has no `yarn.lock` (`main` has one), so Netlify will install with npm | Hiren |
+| 4 | After a fetch: `git push origin claude/image-colors-ui-1d1b05:v1`, then `git push origin claude/image-colors-ui-1d1b05:main`. Both are fast-forwards, so no force is needed; if git refuses, stop, because something moved. The second push makes Netlify deploy | Hiren, or the session on his word |
+| 5 | Check on the live site: a wrong password is refused and the right one gets in; the 22 presets list; one opens and its chart looks as before; Save as New on a small preset, then 23 presets on VAMS; a correction and Save Changes on that copy; delete the copy, back to 22; upload one new image, save it as a preset, see it in the bucket, delete both | Hiren, with the session |
+| 6 | Tell Itamar: the new password; new analyses give slightly different percentages than before (shares are now counted in LAB), saved presets keep their numbers | Hiren |
+
+### The way back
+
+Netlify, Deploys, pick the last deploy of the old `main`, "Publish deploy". The old app is back within a minute and still finds its variables (that is why step 2 keeps them). Presets created or changed on the new app in the meantime live in VAMS, not in Strapi, so the old app will not show them. Git stays as it is; nothing is force-pushed.
+
+### After a quiet week
+
+Remove the three old variables. Clean the bucket and ask for the Chrome review (items 2 and 3 below). Retire the Strapi server (its snapshot is in the VAMS repository).
 
 ## Not in v1 (lives on `V2`)
 
