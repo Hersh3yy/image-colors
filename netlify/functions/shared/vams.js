@@ -8,6 +8,14 @@
 // the entry uuid is the set id a processed image is stamped with (`parent_colors`).
 // Judgements: one `judgement` entry per statement "this colour belongs to that parent".
 //
+// Room for a save. VAMS allows a number of requests a minute per key (60 on PHP
+// VAMS) and says how many are left in two headers on every answer. Saving a
+// preset is one request per image, and replacing its images is two. When the
+// limit is hit half-way VAMS refuses the clean-up too, and the preset is left
+// half written: a new one with part of its images, an existing one with old and
+// new images side by side. So every write first counts what it will cost,
+// compares that with what is left, and refuses before it has changed anything.
+//
 // `createVamsGateway({ http })` takes any client with get/post/put/delete so the
 // gateway can be tested without a network; the default client is axios with the
 // env's base URL and API key. Env-driven: used only when CMS_SOURCE=vams.
@@ -15,6 +23,8 @@
 const axios = require("axios");
 
 const VAMS_BASE_URL = process.env.VAMS_BASE_URL || "https://app.use-vams.me";
+// Used only when VAMS does not say its limit in the answer's headers.
+const FALLBACK_REQUESTS_PER_MINUTE = Number(process.env.VAMS_REQUESTS_PER_MINUTE) || 60;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const defaultHttp = () =>
@@ -27,8 +37,52 @@ const defaultHttp = () =>
 const isVamsId = (id) => typeof id === "string" && UUID.test(id);
 
 const createVamsGateway = ({ http } = {}) => {
-  const client = http || defaultHttp();
-  const typeIds = new Map(); // slug -> entry type uuid, per function invocation
+  const raw = http || defaultHttp();
+  const typeIds = new Map(); // slug -> entry type uuid, for as long as the function stays warm
+
+  // What VAMS last said about its limit, and what this operation has sent itself.
+  const room = { limit: null, remaining: null, sent: 0 };
+  const header = (response, name) => {
+    const headers = response?.headers;
+    const value = headers && (typeof headers.get === "function" ? headers.get(name) : headers[name]);
+    return value === undefined || value === null || value === "" || Number.isNaN(Number(value)) ? null : Number(value);
+  };
+  const noted = (response) => {
+    room.sent++;
+    const limit = header(response, "x-ratelimit-limit");
+    const remaining = header(response, "x-ratelimit-remaining");
+    if (limit !== null) room.limit = limit;
+    if (remaining !== null) room.remaining = remaining;
+    return response;
+  };
+  const client = {
+    get: async (...args) => noted(await raw.get(...args)),
+    post: async (...args) => noted(await raw.post(...args)),
+    put: async (...args) => noted(await raw.put(...args)),
+    delete: async (...args) => noted(await raw.delete(...args)),
+  };
+
+  // A write starts here: forget the last operation's reading (it may be minutes old).
+  const startWrite = () => { room.limit = null; room.remaining = null; room.sent = 0; };
+
+  /**
+   * Refuse a write that will not fit in what VAMS allows this minute. Call it
+   * after the operation's first read (that answer carries the fresh numbers)
+   * and before its first write. `needed` is the number of requests still to send.
+   */
+  const requireRoom = (needed, what) => {
+    const limit = room.limit ?? FALLBACK_REQUESTS_PER_MINUTE;
+    const remaining = room.remaining ?? limit - room.sent;
+    if (needed <= remaining) return;
+    const error = new Error(
+      needed > limit
+        ? `${what} takes ${needed} requests and VAMS allows ${limit} a minute, so it cannot be done in one go. Nothing was changed.`
+        : `${what} takes ${needed} requests and VAMS has ${remaining} left for this minute. Nothing was changed: wait a minute and try again.`
+    );
+    error.response = { status: 429 };
+    error.code = "VAMS_NO_ROOM";
+    throw error;
+  };
 
   // GET /entries/by-type/{type} -> { entries, entry_type }
   const getByType = async (type) => {
@@ -147,17 +201,14 @@ const createVamsGateway = ({ http } = {}) => {
     return createdIds;
   };
 
-  // Delete every processed-image entry that points at a preset.
-  const deletePresetImages = async (presetId) => {
-    const { entries: images } = await getByType("processed-image");
-    const mine = images.filter((img) => (img.content?.preset || [])[0] === presetId);
-    await Promise.all(mine.map((img) => client.delete(`/entries/${img.id}`)));
-  };
-
   // --- Write: create a preset + its images ---
   const createPresetInVams = async (payload) => {
     // payload = { Name, processed_images:[{name,colors,sourceImage,analysisSettings,metadata}], sourceImage }
+    startWrite();
+    const images = payload.processed_images || [];
+    await getByType("processed-image"); // the image type's id, and how much room VAMS has
     const presetTypeId = await typeId("preset");
+    requireRoom(1 + images.length, `Saving "${payload.Name}" (${images.length} images)`);
     const { data: created } = await client.post("/entries", {
       entry_type_id: presetTypeId,
       title: payload.Name,
@@ -165,7 +216,7 @@ const createVamsGateway = ({ http } = {}) => {
     });
     const presetId = created?.data?.id;
     try {
-      await createImages(presetId, payload.processed_images || []);
+      await createImages(presetId, images);
     } catch (error) {
       await removeEntries([presetId]); // no half-made preset either
       throw error;
@@ -177,16 +228,24 @@ const createVamsGateway = ({ http } = {}) => {
   // old ones are deleted: if a create fails half-way (network, 429, validation)
   // the preset still has every image it had, instead of none.
   const updatePresetInVams = async (presetId, payload) => {
-    await client.put(`/entries/${presetId}`, { title: payload.Name });
+    startWrite();
+    const images = payload.processed_images || [];
     const { entries: before } = await getByType("processed-image");
     const old = before.filter((img) => (img.content?.preset || [])[0] === presetId);
-    await createImages(presetId, payload.processed_images || []);
+    // One request for the name, one per new image, one per old image to remove.
+    requireRoom(1 + images.length + old.length, `Saving "${payload.Name}" (${images.length} images)`);
+    await client.put(`/entries/${presetId}`, { title: payload.Name });
+    await createImages(presetId, images);
     await Promise.all(old.map((img) => client.delete(`/entries/${img.id}`)));
     return { data: { id: presetId, attributes: { Name: payload.Name } } };
   };
 
   const deletePresetInVams = async (presetId) => {
-    await deletePresetImages(presetId);
+    startWrite();
+    const { entries: all } = await getByType("processed-image");
+    const mine = all.filter((img) => (img.content?.preset || [])[0] === presetId);
+    requireRoom(mine.length + 1, `Deleting this preset (${mine.length} images)`);
+    await Promise.all(mine.map((img) => client.delete(`/entries/${img.id}`)));
     await client.delete(`/entries/${presetId}`);
     return { data: { id: presetId } };
   };

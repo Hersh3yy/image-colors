@@ -118,14 +118,15 @@ describe('updatePresetInVams', () => {
     const gw = createVamsGateway({ http })
     await gw.updatePresetInVams(P1, { Name: 'Room renamed', processed_images: [{ name: 'n1.jpg', colors: [] }, { name: 'n2.jpg', colors: [] }] })
     const sequence = calls.map((c) => `${c[0]} ${c[1]}`)
+    // It reads first (the old images, and how much room VAMS has), then writes.
     expect(sequence).toEqual([
-      `put /entries/${P1}`,
       'get /entries/by-type/processed-image',
+      `put /entries/${P1}`,
       'post /entries',
       'post /entries',
       'delete /entries/old-1',
     ])
-    expect(calls[0][2]).toEqual({ title: 'Room renamed' })
+    expect(calls[1][2]).toEqual({ title: 'Room renamed' })
   })
 })
 
@@ -196,5 +197,100 @@ describe('all-or-nothing saves', () => {
     const deletes = calls.filter((c) => c[0] === 'delete').map((c) => c[1])
     expect(deletes).toHaveLength(1)
     expect(deletes[0]).not.toBe('/entries/old-1') // only the new copy of ok.jpg went
+  })
+})
+
+describe('room for a save (the request limit)', () => {
+  /**
+   * A made-up VAMS with a limit per minute: it counts every request, says what
+   * is left in the headers Laravel uses, and answers 429 once the limit is
+   * passed, to deletes as well. `headers: false` leaves the headers out.
+   */
+  const limitedVams = ({ limit = 60, oldImages = 0, used = 0, headers = true } = {}) => {
+    let count = used
+    let made = 0
+    const store = {
+      preset: [{ id: P1, title: 'Room' }],
+      'processed-image': Array.from({ length: oldImages }, (_, i) => ({ id: `old-${i}`, title: `old-${i}.jpg`, content: { preset: [P1], colors: [] } })),
+    }
+    const types = { preset: PRESET_TYPE, 'processed-image': IMAGE_TYPE }
+    const slugOf = (id) => Object.keys(types).find((slug) => types[slug] === id)
+    const answer = (data) => {
+      if (++count > limit) {
+        const error = new Error('Request failed with status code 429')
+        error.response = { status: 429, data: { message: 'Too Many Attempts.' } }
+        throw error
+      }
+      return { data, headers: headers ? { 'x-ratelimit-limit': String(limit), 'x-ratelimit-remaining': String(limit - count) } : {} }
+    }
+    const http = {
+      async get(url) { const slug = url.replace('/entries/by-type/', ''); return answer({ data: { entries: [...store[slug]], entry_type: { id: types[slug] } } }) },
+      async post(url, body) { const out = answer(null); const entry = { id: `new-${++made}`, title: body.title, content: body.content }; store[slugOf(body.entry_type_id)].push(entry); out.data = { data: entry }; return out },
+      async put() { return answer({ data: {} }) },
+      async delete(url) { const out = answer({}); const id = url.split('/').pop(); for (const slug of Object.keys(store)) store[slug] = store[slug].filter((e) => e.id !== id); return out },
+    }
+    return { http, store, sent: () => count - used, spend: (n) => { count += n } }
+  }
+  const pictures = (n) => Array.from({ length: n }, (_, i) => ({ name: `img-${i}.jpg`, sourceImage: `https://files.example/${i}.jpg`, colors: [], analysisSettings: {}, metadata: {} }))
+  const held = (store) => store['processed-image'].map((e) => e.id.slice(0, 3))
+
+  it('saves a preset that fits, as before', async () => {
+    const vams = limitedVams({ oldImages: 13 })
+    await createVamsGateway({ http: vams.http }).updatePresetInVams(P1, { Name: 'Room', processed_images: pictures(13) })
+    expect(held(vams.store)).toEqual(Array(13).fill('new'))
+    expect(vams.sent()).toBe(28) // 1 read, 1 name, 13 new, 13 old removed
+  })
+
+  it('refuses a preset too large for the limit before it changes anything, and says why', async () => {
+    const vams = limitedVams({ oldImages: 30 })
+    const gw = createVamsGateway({ http: vams.http })
+    const error = await gw.updatePresetInVams(P1, { Name: 'Room', processed_images: pictures(30) }).catch((e) => e)
+    expect(error.response.status).toBe(429)
+    expect(error.message).toBe('Saving "Room" (30 images) takes 61 requests and VAMS allows 60 a minute, so it cannot be done in one go. Nothing was changed.')
+    expect(vams.sent()).toBe(1) // only the read
+    expect(held(vams.store)).toEqual(Array(30).fill('old')) // not 30 new beside the old ones
+  })
+
+  it('refuses a save when earlier requests used up the minute, instead of stopping half-way with old and new images side by side', async () => {
+    const vams = limitedVams({ oldImages: 13 })
+    const gw = createVamsGateway({ http: vams.http })
+    await gw.updatePresetInVams(P1, { Name: 'Room', processed_images: pictures(13) })
+    await gw.updatePresetInVams(P1, { Name: 'Room', processed_images: pictures(13) })
+    const third = await gw.updatePresetInVams(P1, { Name: 'Room', processed_images: pictures(13) }).catch((e) => e)
+    expect(third.message).toBe('Saving "Room" (13 images) takes 27 requests and VAMS has 3 left for this minute. Nothing was changed: wait a minute and try again.')
+    expect(vams.store['processed-image']).toHaveLength(13)
+  })
+
+  it('refuses a new preset that would be left half-made, and creates nothing', async () => {
+    const vams = limitedVams()
+    const error = await createVamsGateway({ http: vams.http }).createPresetInVams({ Name: 'New', processed_images: pictures(62) }).catch((e) => e)
+    expect(error.message).toMatch(/^Saving "New" \(62 images\) takes 63 requests and VAMS allows 60 a minute/)
+    expect(vams.store.preset).toHaveLength(1)
+    expect(vams.store['processed-image']).toHaveLength(0)
+  })
+
+  it('reads the room again for every save: a reading from an earlier, quieter minute is not trusted', async () => {
+    const vams = limitedVams({ oldImages: 5 })
+    const gw = createVamsGateway({ http: vams.http })
+    await gw.updatePresetInVams(P1, { Name: 'Room', processed_images: pictures(5) }) // 12 requests, 48 left
+    vams.spend(40) // someone else used the key meanwhile
+    const error = await gw.updatePresetInVams(P1, { Name: 'Room', processed_images: pictures(5) }).catch((e) => e)
+    expect(error.message).toMatch(/takes 11 requests and VAMS has 7 left for this minute/)
+    expect(vams.store['processed-image']).toHaveLength(5)
+  })
+
+  it('without the headers it still refuses what can never fit, on a limit of 60', async () => {
+    const vams = limitedVams({ oldImages: 30, headers: false })
+    const error = await createVamsGateway({ http: vams.http }).updatePresetInVams(P1, { Name: 'Room', processed_images: pictures(30) }).catch((e) => e)
+    expect(error.message).toMatch(/takes 61 requests and VAMS allows 60 a minute/)
+    expect(held(vams.store)).toEqual(Array(30).fill('old'))
+  })
+
+  it('asks for room before deleting a preset too', async () => {
+    const vams = limitedVams({ oldImages: 20, used: 45 })
+    const error = await createVamsGateway({ http: vams.http }).deletePresetInVams(P1).catch((e) => e)
+    expect(error.message).toBe('Deleting this preset (20 images) takes 21 requests and VAMS has 14 left for this minute. Nothing was changed: wait a minute and try again.')
+    expect(vams.store['processed-image']).toHaveLength(20)
+    expect(vams.store.preset).toHaveLength(1)
   })
 })
