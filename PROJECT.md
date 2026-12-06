@@ -10,11 +10,11 @@
 
 **What it is** · A Nuxt app that reads a painting, finds its dominant colours, sorts each one under a parent colour and names it from a Pantone-like reference list, and saves sets of analysed paintings as presets. Client: the painter Itamar Gilboa (docs before 2026-11-15 say Benjamin Gijzel; that was wrong). Nothing is signed; Itamar sells screenshots of the parent-colour chart and wants the tool to stay exclusive. Two tracks since 2026-11-15: `v1` is Itamar's app, `V2` is Hiren's own product, and both are meant to share one colour library. Long-term question: which colours evoke which moods in museum paintings.
 **Stack** · Nuxt 3 · Vue 3 · Tailwind · Netlify Functions · DO Spaces · VAMS (Hiren's CMS) · chroma-js + ml-kmeans
-**Status** · 🟡 December sprint item is `V2b`, the colour library as its own package. `v1` and `V2` are green (134 and 128 tests, both builds) and pushed; neither is live. Since 2026-12-03 the package exists on branch `feat/image-colors-core` (not pushed, not merged): `image-colors-core` 1.0.0 in `packages/core`, 163 tests and the build green, the app running on it; overrides (steps 7 and 9) wait for Hiren's yes on the format. This laptop's checkout moved from the superseded `image-colors-v2` to `v1` on 2026-12-01.
-**Repo** · GitHub `Hersh3yy/image-colors` · work branches `v1` (Itamar's app, becomes `main` at go-live) and `V2` (Hiren's product); `V2b` gets its own branch `feat/image-colors-core` cut from `v1`. `image-colors-v2` is superseded and waits for deletion (see Issues).
+**Status** · 🟡 Target set by Hiren on 2026-12-06 (Roadmap, "Stages"): `v1` goes on its own domain with Itamar's data imported, on VAMS Rust, with the colour code from the package `image-colors-core`; the live site (`main`) stays as it is. Built for it: the package (1.0.0, `feat/image-colors-core`) and the preset-saving repair (`claude/image-colors-ui-1d1b05`, 195 tests and the build green, on `origin`, not merged). Not there yet: VAMS Rust has no write routes, no Image Colors entry types, no import of his data and no address, so the app could only list and open presets against it (checklist in `docs/v1-plan.md`). Earlier in December: December sprint item is `V2b`, the colour library as its own package. `v1` and `V2` are green (134 and 128 tests, both builds) and pushed; neither is live. Since 2026-12-03 the package exists on branch `feat/image-colors-core` (not pushed, not merged): `image-colors-core` 1.0.0 in `packages/core`, 163 tests and the build green, the app running on it; overrides (steps 7 and 9) wait for Hiren's yes on the format. This laptop's checkout moved from the superseded `image-colors-v2` to `v1` on 2026-12-01.
+**Repo** · GitHub `Hersh3yy/image-colors` · work branches `v1` (Itamar's app; since 2026-12-06 it gets its own site and domain, and `main` stays the live site) and `V2` (Hiren's product); `V2b` gets its own branch `feat/image-colors-core` cut from `v1`. `image-colors-v2` is superseded and waits for deletion (see Issues).
 **Hosting** · Netlify serves `main` (the old app with the `?access=` token) · files on the `bengijzel` DO Spaces bucket · content on VAMS (`app.use-vams.me`)
 **ClickUp** · list `901507464634`
-**Last assessed** · 2026-12-04
+**Last assessed** · 2026-12-06
 
 <!-- plain-words: the paragraph below feeds the Image Colors section on hiren.ninja -->
 In plain words: Image Colors looks at a photo of a painting and tells you which colours it is made of and how much of each. It then sorts every colour under a short list of main colours that the painter chose, like Ochre or Slate Grey, and gives it the nearest name from a large reference list of printing colours. The part that does the looking and sorting is now being lifted out of the app into a separate colour engine. You hand it the painting, the painter's main colours and the reference list, and it hands back the matches. When the painter disagrees with a match, they can write down a rule, "this shade is Ochre", and the engine follows that rule from then on. Nothing is guessed by a trained model. The painter's own rules decide.
@@ -73,7 +73,7 @@ For the Claude desktop app's browser pane, two launch configs go in `~/Code/.cla
   "runtimeArgs": ["-c", "cd ~/Code/image-colors && npx netlify-cli dev --offline --no-open --port 8899 --target-port 3001 --command 'npx nuxt dev --port 3001'"] }
 ```
 
-Next steps for v1 (from `docs/v1-plan.md`): seed prod VAMS, run the migration on prod with Itamar's key, set the Netlify env (`APP_PASSWORD`, `APP_SESSION_SECRET`, `CMS_SOURCE=vams`, `VAMS_API_KEY`, Spaces keys; remove the two old token variables), merge `v1` into `main`, then check one login, one preset load and one save. Then clean the bucket of uploads strangers may have made.
+Superseded on 2026-12-06 (see the go-live checklist in `docs/v1-plan.md`: own domain, VAMS Rust, `main` untouched). The older plan was: seed prod VAMS, run the migration on prod with Itamar's key, set the Netlify env (`APP_PASSWORD`, `APP_SESSION_SECRET`, `CMS_SOURCE=vams`, `VAMS_API_KEY`, Spaces keys; remove the two old token variables), merge `v1` into `main`, then check one login, one preset load and one save. Then clean the bucket of uploads strangers may have made.
 
 ## Status
 
@@ -270,6 +270,18 @@ The UI reads `parent.distance` (18 places), `parent.hex` (15), `parent.name` (11
 
 ## Roadmap — near future
 
+### Stages (set by Hiren on 2026-12-06)
+
+His words: "my tunnel vision should be v1 on its own domain, with his data imported, talking to vams rust with the color-utils or whatever we call it is a package. v1.5 is working match correcting handling and further progress in the color-utils package which can be used to analyze colors in an image and if parent colors array is given then it places the colors in the correct boxes. v2 is working learning and match improvement and a way for me to use this package in" (the sentence stops there). Earlier, on 3 December: "keep the live thing live".
+
+The stage names v1, v1.5 and v2 are not the branch names: the branch `V2` is his research codebase and feeds stage v2.
+
+- [ ] **v1**: Itamar's app on its own domain, his presets and images imported, backend VAMS Rust (`Hersh3yy/VAMS-rust`), colour code from `image-colors-core`. `main` stays the live site. Done means: he logs in on the new address, sees his presets, analyses a painting and saves. Steps and what VAMS Rust still lacks: `docs/v1-plan.md`, "Go-live checklist"
+- [ ] **v1.5**: correcting a match works end to end (lands on the image that was clicked, is saved, survives a reload; Reanalyze does not drop corrections without a word), and the package keeps growing as the one place that analyses an image's colours and, given parent colours, sorts them. The faults are in Issues. Not built before his go
+- [ ] **v2**: learning from the stored corrections, match improvement shown with numbers, and a way to use the package in his other projects (which ones: his sentence stopped; to be confirmed)
+- Rule for anything built on Laravel Rust: check its latest version first, it is still in beta
+- Not placed in a stage by him: the rest of the 2026-12-04 review (parent-colour editing made safe, the set picker and suggestions, the controls panel split, the shared window component). The empty-name fault in Issues is a bug; the rest is polish
+
 ### December sprint
 
 - [ ] V2b: extract the colour core as its own package, `image-colors-core`. It takes a painting's pixels (or colours already extracted), a Parent Colour Set, the Pantone-like list, and optional Judgements and Overrides, and gives back the matches in the result shape above. Build it from the steps below; background in `docs/core-separation-and-audit.md` Part A, read together with the drift list in Guide <!-- id:v2b cu:123kjkdpv08 -->
@@ -377,6 +389,14 @@ B1 is ticked on 2026-12-01: on both `v1` and `V2` there is one confidence curve,
 ---
 
 ## Diary
+
+### 2026-12-06 — the target moved: v1 on its own domain, on VAMS Rust
+- Hiren first chose "put v1 live" over patching `main` (4 Dec), then set the stages above (6 Dec). So the go-live checklist of 4 December, which moved `main` forward and assumed PHP VAMS, was reworked the same week and never carried out. `main` and `v1` on `origin` are as they were.
+- Measured for the import: the live presets, read by the coordinator session on 3 and 6 December, are the same entry for entry as the snapshot file VAMS imports from (22 presets, 173 images, 2,261 colours, newest change 2026-09-03). The backup is client data and stays out of git.
+- Checked for the build: a clean copy installs with `npm ci` and builds with `netlify build --offline`, all five functions bundle. A preset shaped like his stored ones works in the new app (local PHP VAMS, throwaway preset).
+- Read, not run: VAMS Rust at `733c0be` has the key check and `GET /api/entries/by-type/{slug}` and nothing else the app calls. Writes, the four entry types, his data and an address are its open items.
+- The branch was pushed to `origin` on 4 December on Hiren's relayed word ("and per chat, push if we must"); no pull request.
+- Waiting on Hiren: the domain, whether the parent-colour migration is left out (my advice: yes), the day Itamar switches, and what becomes of the old site.
 
 ### 2026-12-04 — preset saving repaired (branch `claude/image-colors-ui-1d1b05`, cut from `feat/image-colors-core`; on `origin` as a branch since 2026-12-04, no pull request, not merged)
 - Asked for by Hiren: look at preset saving, the controls, parent-colour editing, the UI, and later Reanalyze and Improve Match. First a review with the app running on the local VAMS, then a proposal in six blocks (A preset saving, F corrections and Reanalyze, B1 and B2 parent colours, C controls, D polish, E docs). His answer so far: fixes go to both lines, `v1` runs on VAMS, and the circle chart is not to be touched.
