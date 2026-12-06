@@ -54,8 +54,14 @@ const handler = async (event) => {
     return json(200, await deletePresetInVams(presetId));
   } catch (error) {
     console.error("presets error:", error.message);
-    // The gateway already put the image's name and VAMS's reason into the message.
-    return json(error.response?.status || 500, { message: error.message });
+    const status = error.response?.status || 500;
+    // The gateway already put the image's name and VAMS's reason into the message,
+    // or (VAMS_NO_ROOM) said that the save would not fit and nothing was changed.
+    // A bare 429 is VAMS itself refusing: say what that means instead of "status code 429".
+    const message = status === 429 && error.code !== "VAMS_NO_ROOM"
+      ? "VAMS has no room left for this minute. Wait a minute, then look at the preset before you save again."
+      : error.message;
+    return json(status, { message });
   }
 };
 

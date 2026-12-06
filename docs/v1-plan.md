@@ -89,10 +89,10 @@ Hiren set the target on 2026-12-06: "v1 on its own domain, with his data importe
 | Was | Is now |
 |---|---|
 | `main` moves forward to `v1`; Netlify's one site deploys the new app | `main` is not touched. A second site serves the branch `v1` on its own domain |
-| Backend: PHP VAMS in production (`app.use-vams.me`) | Backend: VAMS Rust. Two settings point the app at it: `VAMS_BASE_URL` and `VAMS_API_KEY` |
+| Backend: PHP VAMS in production (`app.use-vams.me`) | Backend: VAMS Rust. Three settings point the app at it: `CMS_SOURCE=vams` (the presets, parent-sets and judgements functions all test it), `VAMS_BASE_URL` and `VAMS_API_KEY` |
 | The old variables stay in Netlify so the old app can come back | Not needed: the old site keeps running with its own settings. There is nothing to go back from |
 | Leave `fix/live-lab-counting` unmerged, because it conflicts with the move to `v1` | It no longer collides with anything: it can go to `main` on its own, as a fix for the live site (Hiren's call, another thread's branch) |
-| The `judgement` type arrives with the PHP seeder commit | VAMS Rust needs the four entry types from its first day (below) |
+| The `judgement` type arrives with the PHP seeder commit (on PHP VAMS `main` on GitHub as `d49a545` since early December; whether production was seeded is not known) | VAMS Rust needs the four entry types from its first day (below) |
 
 ### What v1 is made of
 
@@ -103,6 +103,7 @@ The branch `v1`, moved forward to `claude/image-colors-ui-1d1b05` (a fast-forwar
 - A clean copy installs from the lock file (`npm ci`) and builds the way Netlify does (`netlify build --offline`): the site and all five functions (auth, presets, parent-sets, judgements, upload). Node 24 here. (2026-12-04)
 - 195 tests green, `npm run build` green. (2026-12-04)
 - A preset shaped like Itamar's stored ones (old parent name per colour, no ids, no parent-set stamp) loads without errors, its circle chart shows the old names as the live site does, and a correction, Save Changes, a re-match and a Reanalyze all work on it. Tried on the local PHP VAMS with a throwaway preset. (2026-12-04)
+- The request limit. Against a made-up VAMS that allows 60 requests: a third save of a 13-image preset inside one minute left it with 15 images, and saving 30 images left 32 (old and new side by side); a new preset of 62 images was left half-made with 57. Since `6a5ce67` the gateway counts the cost first and refuses before it writes. Seen on the local PHP VAMS: with 7 requests left, a save needing 11 was refused with a plain message, the preset still held its 5 images, and the same save went through a minute later. What stays true: a preset of 30 images or more cannot be changed in one go on a limit of 60 (Itamar's largest has 13). (2026-12-06)
 - Itamar's data has not moved since it was copied: the live presets, read on 3 and on 6 December, are the same entry for entry as the snapshot file VAMS imports from (22 presets, 173 images, 2,261 colours; newest change 2026-09-03). (2026-12-06)
 
 ### What the app needs from VAMS Rust, and what VAMS Rust has today
@@ -117,7 +118,7 @@ Read from `netlify/functions/shared/vams.js` (the app's side) and from the VAMS-
 | The entry types `preset`, `processed-image`, `parent-colors`, `judgement`, with `source_image_url` optional on `processed-image` (the change in `docs/vams-image-colors-seeder.patch`) | Not seeded; its demo data is made up |
 | Itamar's account, his 22 presets and 173 images, and a key for the app | Not imported. The repository has a one-account export from PHP VAMS (`scripts/export-account.sh`, tried on made-up data) |
 | An address the Netlify functions can reach over https | Not hosted yet; Coolify set-up and an address are open items there |
-| Room for a save: a preset of 13 images costs about 29 requests in a few seconds | Not looked at |
+| Room for a save. Counted on 2026-12-06: a new preset of N images costs N + 3 requests, replacing a preset's images costs 2N + 2 (13 images: 28; 30 images: 62). PHP VAMS allows 60 a minute per key and says what is left in the headers `X-RateLimit-Limit` and `X-RateLimit-Remaining` (seen on the local one) | Not looked at. Either the same two headers, so the app can refuse cleanly, or a higher limit for writes, or one call that replaces a preset's images |
 
 Image files do not pass through VAMS: the upload function writes them to the DO Spaces bucket, as today.
 
