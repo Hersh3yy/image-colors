@@ -124,7 +124,7 @@ Image files do not pass through VAMS: the upload function writes them to the DO 
 
 ### To decide (Hiren)
 
-1. **Which domain** the new site gets.
+1. **Which domain** the new site gets. Answered on 2026-12-06: "for now we dont need porkbun, it will be netlify". Read as: the site starts on the address Netlify gives it (something`.netlify.app`), with no custom domain and no DNS record for now. That reading is the coordinator session's and this one's, not his words.
 2. **The parent-colour migration (`scripts/migrate-parent-sets.mjs --apply`): my advice is still to leave it out.** It re-assigns every colour of every stored image against `human-32` (on the local copy, 50 old parent names became 32), which changes the inner ring of every saved circle chart, the chart Itamar sells and is attached to. Left out, his presets look on the new site as they do on the old one, and he can re-match one preset at a time. On its own domain the stakes are lower than they were, because the old site keeps the old charts either way.
 3. **When Itamar switches.** From the day his data is copied, anything he saves on the old site is missing on the new one, and the other way round. One day to tell him "use the new address from now on", with one last reading of the live presets on that day (newest change still 2026-09-03, or a fresh copy first).
 4. **What happens to the old site afterwards.** It keeps its open upload and its public `?access=` link for as long as it runs (items 2 and 3 of "Left for v1").
@@ -138,8 +138,8 @@ Image files do not pass through VAMS: the upload function writes them to the DO 
 | 3 | The app against VAMS Rust on this laptop first: the local `.env` pointed at it, then the browser pass (list, open, Save as New, Save Changes, a correction, delete) | This thread |
 | 4 | `git push origin claude/image-colors-ui-1d1b05:v1` after a fetch (a fast-forward; if git refuses, stop). `main` is not pushed | Hiren, or this thread on his word |
 | 5 | Netlify: a new site from the same repository, production branch `v1`, build command `npm run build`, publish directory `dist`, Node 20 or newer. Variables: `APP_PASSWORD`, `APP_SESSION_SECRET` (16 or more random characters), `CMS_SOURCE=vams`, `VAMS_BASE_URL` (the VAMS Rust address), `VAMS_API_KEY`, and the two Spaces keys | Hiren |
-| 6 | The domain pointed at the new site | Hiren |
-| 7 | Check on the new address: a wrong password is refused and the right one gets in; the 22 presets list; one opens and its chart looks like the same preset on the old site; Save as New on a small preset; a correction and Save Changes on that copy; delete the copy; upload one new image, save it as a preset, see it in the bucket, delete both | Hiren, with this thread |
+| 6 | Later, not for now: a custom domain pointed at the new site. Until then the address is the one Netlify gives the site | Hiren |
+| 7 | Check on the new (Netlify) address: a wrong password is refused and the right one gets in; the 22 presets list; one opens and its chart looks like the same preset on the old site; Save as New on a small preset; a correction and Save Changes on that copy; delete the copy; upload one new image, save it as a preset, see it in the bucket, delete both | Hiren, with this thread |
 | 8 | Tell Itamar: the new address and password, the day he switches, and that new analyses give slightly different percentages than the old site (shares are counted in LAB), while saved presets keep their numbers | Hiren |
 
 For anything built on Laravel Rust: check its latest version first; it is still in beta (Hiren, 2026-12-06). VAMS Rust was on 0.1.6 on 2026-12-04.

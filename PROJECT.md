@@ -276,7 +276,7 @@ His words: "my tunnel vision should be v1 on its own domain, with his data impor
 
 The stage names v1, v1.5 and v2 are not the branch names: the branch `V2` is his research codebase and feeds stage v2.
 
-- [ ] **v1**: Itamar's app on its own domain, his presets and images imported, backend VAMS Rust (`Hersh3yy/VAMS-rust`), colour code from `image-colors-core`. `main` stays the live site. Done means: he logs in on the new address, sees his presets, analyses a painting and saves. Steps and what VAMS Rust still lacks: `docs/v1-plan.md`, "Go-live checklist"
+- [ ] **v1**: Itamar's app on its own address (for now the one Netlify gives the new site; a custom domain later), his presets and images imported, backend VAMS Rust (`Hersh3yy/VAMS-rust`), colour code from `image-colors-core`. `main` stays the live site. Done means: he logs in on the new address, sees his presets, analyses a painting and saves. Steps and what VAMS Rust still lacks: `docs/v1-plan.md`, "Go-live checklist"
 - [ ] **v1.5**: correcting a match works end to end (lands on the image that was clicked, is saved, survives a reload; Reanalyze does not drop corrections without a word), and the package keeps growing as the one place that analyses an image's colours and, given parent colours, sorts them. The faults are in Issues. Not built before his go
 - [ ] **v2**: learning from the stored corrections, match improvement shown with numbers, and a way to use the package in his other projects (which ones: his sentence stopped; to be confirmed)
 - Rule for anything built on Laravel Rust: check its latest version first, it is still in beta
@@ -397,7 +397,8 @@ B1 is ticked on 2026-12-01: on both `v1` and `V2` there is one confidence curve,
 - Read, not run: VAMS Rust at `733c0be` has the key check and `GET /api/entries/by-type/{slug}` and nothing else the app calls. Writes, the four entry types, his data and an address are its open items.
 - The branch was pushed to `origin` on 4 December on Hiren's relayed word ("and per chat, push if we must"); no pull request.
 - Added the same day, after a report from the VAMS-rust thread: a save could hit VAMS's limit of 60 requests a minute half-way and corrupt the preset. Measured, then fixed in the gateway (`6a5ce67`, 7 tests): it counts the cost first and refuses with a plain message. Seen working on the local PHP VAMS. 202 tests green.
-- Waiting on Hiren: the domain, whether the parent-colour migration is left out (my advice: yes), the day Itamar switches, and what becomes of the old site.
+- The address: Hiren, 6 Dec, "for now we dont need porkbun, it will be netlify". So the new site starts on the address Netlify gives it; a custom domain is for later.
+- Waiting on Hiren: whether the parent-colour migration is left out (my advice: yes), the day Itamar switches, and what becomes of the old site.
 
 ### 2026-12-04 — preset saving repaired (branch `claude/image-colors-ui-1d1b05`, cut from `feat/image-colors-core`; on `origin` as a branch since 2026-12-04, no pull request, not merged)
 - Asked for by Hiren: look at preset saving, the controls, parent-colour editing, the UI, and later Reanalyze and Improve Match. First a review with the app running on the local VAMS, then a proposal in six blocks (A preset saving, F corrections and Reanalyze, B1 and B2 parent colours, C controls, D polish, E docs). His answer so far: fixes go to both lines, `v1` runs on VAMS, and the circle chart is not to be touched.
