@@ -19,9 +19,10 @@ describe('settingsToAnalysisOptions', () => {
     expect(settingsToAnalysisOptions({ ...defaultSettings, reproducibleRuns: true }).seed).toBe(REPRODUCIBLE_SEED)
   })
 
-  it('accepts the defaults from useAnalysisSettings unchanged', () => {
+  it('accepts the defaults from useAnalysisSettings unchanged; v1 runs are repeatable by default', () => {
     const options = settingsToAnalysisOptions(defaultSettings)
-    expect(options).toEqual({ sampleSize: 10000, k: 13, maxImageSize: 800, maxIterations: 30, maxParentDistance: 15, minParentMargin: 2, comparerId: 'deltaE2000', learnFromCorrections: false })
+    expect(options).toEqual({ sampleSize: 10000, k: 13, maxImageSize: 800, maxIterations: 30, maxParentDistance: 15, minParentMargin: 2, comparerId: 'deltaE2000', learnFromCorrections: false, seed: REPRODUCIBLE_SEED })
+    expect(REPRODUCIBLE_SEED).toBe(20260906)
   })
 })
 

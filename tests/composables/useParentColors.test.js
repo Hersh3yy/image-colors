@@ -15,10 +15,10 @@ describe('normalizeParentColors', () => {
     expect(list[1].hex).toBe('#CC7722')
   })
 
-  it('the defaults are the 32 css colours with stable ids', () => {
+  it('the defaults are Human 32 v1, 32 colours with stable ids', () => {
     const defaults = defaultParentColors()
     expect(defaults).toHaveLength(32)
-    expect(defaults[0]).toEqual({ id: 'red', name: 'Red', hex: '#FF0000' })
+    expect(defaults[0]).toEqual({ id: 'red', name: 'Red', hex: '#E50000' })
     expect(new Set(defaults.map((c) => c.id)).size).toBe(32)
   })
 })
@@ -31,7 +31,7 @@ describe('upsertParentColor / removeParentColor', () => {
     const list = upsertParentColor(defaults, { ...navy, name: 'Ultramarine', hex: '#120a8f' })
     expect(list).toHaveLength(32)
     expect(list.find((c) => c.id === 'navy')).toEqual({ id: 'navy', name: 'Ultramarine', hex: '#120A8F' })
-    expect(list.find((c) => c.id === 'red')).toEqual({ id: 'red', name: 'Red', hex: '#FF0000' })
+    expect(list.find((c) => c.id === 'red')).toEqual({ id: 'red', name: 'Red', hex: '#E50000' })
   })
 
   it('adding a colour without an id appends it with a slug id', () => {
@@ -74,10 +74,10 @@ describe('useParentColors (localStorage migration)', () => {
 describe('useParentColors (sources)', () => {
   beforeEach(() => { localStorage.clear(); __resetNuxtState() })
 
-  it('starts on the built-in css-32, becomes a draft when edited, and carries a loaded set\'s id into the active set', () => {
+  it('starts on the built-in Human 32 v1, becomes a draft when edited, and carries a loaded set\'s id into the active set', () => {
     const pc = useParentColors()
-    expect(pc.source.value).toMatchObject({ id: 'css-32', version: 0, builtin: true })
-    expect(pc.activeParentSet.value.id).toBe('css-32')
+    expect(pc.source.value).toMatchObject({ id: 'human-32', version: 1, builtin: true })
+    expect(pc.activeParentSet.value).toMatchObject({ id: 'human-32', version: 1 })
     pc.updateParentColors([...pc.parentColors.value, { name: 'Ochre', hex: '#CC7722' }])
     expect(pc.isDraft.value).toBe(true)
     expect(pc.activeParentSet.value).toMatchObject({ id: 'local', version: 0 })
@@ -88,7 +88,7 @@ describe('useParentColors (sources)', () => {
     pc.markSavedAs({ id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', name: 'Benjamin', version: 3 })
     expect(pc.source.value).toMatchObject({ id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', version: 3, builtin: false })
     pc.resetParentColors()
-    expect(pc.source.value.id).toBe('css-32')
+    expect(pc.source.value).toMatchObject({ id: 'human-32', version: 1 })
     expect(() => pc.loadParentSet({ id: 'x', name: 'empty', version: 1, colors: [] })).toThrow(/no colours/)
   })
 })

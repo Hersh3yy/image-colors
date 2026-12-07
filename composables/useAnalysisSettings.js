@@ -16,8 +16,9 @@ export const defaultSettings = {
   k: 13,                     // Number of color clusters to find (3-20)
   maxImageSize: 800,         // Maximum image dimension for processing (200-1600px)
   maxIterations: 30,         // Maximum iterations for k-means clustering (10-100)
-  reproducibleRuns: false,   // false: random start each run (variation is expected and wanted)
-                             // true: fixed seed, so the same image + settings give the same result
+  reproducibleRuns: true,    // true: fixed seed, so the same image + settings give the same result
+                             // (v1's stored analyses were all made this way, so a new one matches them)
+                             // false: random start each run, results vary slightly
 
   // Problematic matches — both limits in ΔE₀₀ (CONTEXT.md "Problematic Match")
   maxParentDistance: 15,     // flag a colour further than this from its parent (5-30)

@@ -3,19 +3,20 @@
  * against), shared app-wide and persisted in localStorage.
  *
  * Every parent carries a STABLE ID. Edits and deletes go by id, never by name
- * (names get edited) and never by position. The defaults are the css-32 set
- * from color/parentSets; lists saved before ids existed are migrated on load.
+ * (names get edited) and never by position. A browser that has never used the
+ * app starts on Human 32 v1 (human32 in image-colors-core), the set v1's stored
+ * analyses were made with. Lists saved before ids existed are migrated on load.
  */
 
 import { computed, onMounted, getCurrentInstance } from 'vue';
 import { useState } from '#app';
-import { CSS32_PARENTS, css32, createParentSet, slugify, isValidColor, normalizeHex } from 'image-colors-core';
+import { human32, createParentSet, slugify, isValidColor, normalizeHex } from 'image-colors-core';
 
 /** Where the working list came from: a saved/built-in set, or null for an unsaved draft. */
-export const DEFAULT_SOURCE = { id: css32.id, version: css32.version, name: css32.name, builtin: true };
+export const DEFAULT_SOURCE = { id: human32.id, version: human32.version, name: human32.name, builtin: true };
 
 /** The shipped defaults, each with its stable id. */
-export const defaultParentColors = () => CSS32_PARENTS.map((p) => ({ id: slugify(p.name), name: p.name, hex: p.hex }));
+export const defaultParentColors = () => human32.parents.map(({ id, name, hex }) => ({ id, name, hex }));
 
 /**
  * Make a list safe: every entry gets a unique string id (kept when present,
