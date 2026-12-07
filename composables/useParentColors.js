@@ -9,13 +9,13 @@
 
 import { computed, onMounted, getCurrentInstance } from 'vue';
 import { useState } from '#app';
-import { CSS32_PARENTS, css32, createParentSet, slugify, isValidColor, normalizeHex } from 'image-colors-core';
+import { HUMAN32_PARENTS, human32, createParentSet, slugify, isValidColor, normalizeHex } from 'image-colors-core';
 
 /** Where the working list came from: a saved/built-in set, or null for an unsaved draft. */
-export const DEFAULT_SOURCE = { id: css32.id, version: css32.version, name: css32.name, builtin: true };
+export const DEFAULT_SOURCE = { id: human32.id, version: human32.version, name: human32.name, builtin: true };
 
 /** The shipped defaults, each with its stable id. */
-export const defaultParentColors = () => CSS32_PARENTS.map((p) => ({ id: slugify(p.name), name: p.name, hex: p.hex }));
+export const defaultParentColors = () => HUMAN32_PARENTS.map((p) => ({ id: slugify(p.name), name: p.name, hex: p.hex }));
 
 /**
  * Make a list safe: every entry gets a unique string id (kept when present,
@@ -92,7 +92,7 @@ export function useParentColors() {
         const normalized = normalizeParentColors(JSON.parse(savedColors));
         parentColors.value = normalized.length ? normalized : defaultParentColors();
         const savedSource = localStorage.getItem('parentColorsSource');
-        // Lists saved before sources existed are edited css-32 lists: a draft.
+        // Lists saved before sources existed are edited lists: a draft.
         source.value = savedSource ? JSON.parse(savedSource) : null;
       }
     } catch (error) {
