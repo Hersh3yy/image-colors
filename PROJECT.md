@@ -390,6 +390,12 @@ B1 is ticked on 2026-12-01: on both `v1` and `V2` there is one confidence curve,
 
 ## Diary
 
+### 2026-12-08 — the local v1 runs on Itamar's re-analysed data
+- The VAMS-rust thread imported the import file into a local account on VAMS Rust (port 8615) through its write API. Checked here: 22 presets, 173 images, 2,247 colours, every colour equal to the file.
+- Browser pass on that account with the app (made-up app password, no Spaces keys): fresh browser on Human 32 v1, presets open with their charts, and on a copy Save as New, Reanalyze (identical colours: the same painting gives the same chart, also through the app), remove an image, the ask before switching presets, Save Changes, Delete Preset. The account was left with exactly the import.
+- Seen: Reanalyze with an identical result still shows "Unsaved changes" (new time stamp). v1.5.
+- For the demo: the local app and the before/after page are copied to a folder outside git on this laptop (client data and a local key; not in the repository).
+
 ### 2026-12-07 (evening) — Itamar's paintings analysed again for the local v1
 - Hiren (relayed by the starter session): "by tomorrow i want locally runnning v1 and vams-rust with the client's presets loaded and reanalyzed / main goal, to show the imprvement in color matching, improved UX".
 - Built: a new browser starts on Human 32 v1 and analyses with a fixed seed (`5cb0547`; nine tests now expect human-32 instead of css-32).
