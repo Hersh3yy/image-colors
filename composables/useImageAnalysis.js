@@ -2,7 +2,7 @@ import { ref } from 'vue';
 import { analyzeBlob } from 'image-colors-core/browser';
 // The reference (Pantone-like) list colours are named from. The core takes it
 // as a parameter, so another list in the same format can take its place.
-import { REFERENCE_COLORS } from 'image-colors-core/reference-list';
+import { REFERENCE_COLORS } from '@/services/referenceList';
 
 /**
  * Extract and match one image file with the core: every list it matches

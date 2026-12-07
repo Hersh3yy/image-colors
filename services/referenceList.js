@@ -1,9 +1,9 @@
-// referenceList.js — the default reference list: 2,310 Pantone-like colours,
-// used only to give an extracted colour a name and a code (never for grouping).
-// Its own entry point (image-colors-core/reference-list), so nothing pays for
-// it unless it asks. It is one list among possible others: anything in this
-// format — { pantone (the code), name, hex } — can be handed to matchColors or
-// analyzePixels in its place. The source of this list was never recorded.
+// referenceList.js: the app's reference list, 2,310 Pantone-like colours. It is
+// used only to give an extracted colour a name and a code, never for grouping.
+// It lives in the app and not in image-colors-core, because the source of this
+// list was never recorded, so the package does not ship it. The core takes a
+// reference list as a parameter: any list of { pantone (the code), name, hex }
+// can be handed to matchColors or analyzePixels in its place.
 export const REFERENCE_COLORS = [
   { pantone: "11-0103", name: "egret", hex: "f3ece0" },
   { pantone: "11-0602", name: "snow-white", hex: "f2f0eb" },

@@ -17,9 +17,9 @@ corrections.
 ```js
 import { human32 } from 'image-colors-core'
 import { analyzeBlob } from 'image-colors-core/browser'
-import { REFERENCE_COLORS } from 'image-colors-core/reference-list'
+import { myReferenceList } from './my-reference-list.js' // your own list of { pantone, name, hex }; optional
 
-const result = await analyzeBlob(file, { parentSet: human32, referenceColors: REFERENCE_COLORS }, { k: 8 })
+const result = await analyzeBlob(file, { parentSet: human32, referenceColors: myReferenceList }, { k: 8 })
 // result.colors → [{ color: '#141E5A', percentage: 60, parent: { name: 'Navy', distance, margin, … }, pantone: { name, code, … } }, …]
 ```
 
@@ -34,15 +34,18 @@ const result = await analyzePixels({ data, width, height }, { parentSet: human32
 
 | Import | What is in it | Needs a browser |
 |---|---|---|
-| `image-colors-core` | everything below except the browser part and the reference list | no |
+| `image-colors-core` | everything below except the browser part | no |
 | `image-colors-core/extract` | the extractor: `extractColors(pixels, options)` and its maths | no |
 | `image-colors-core/match` | the matcher: Parent Colour Sets, Comparers, `matchColors`, `rematchImage`, naming, the evaluation harness | no |
 | `image-colors-core/play` | the colour matching game's logic: `buildPlayPool`, `drawFromPool`, `playTiles` | no |
 | `image-colors-core/browser` | `blobToPixels(file)` and `analyzeBlob(file, lists, settings)` | yes |
-| `image-colors-core/reference-list` | the default reference list, `REFERENCE_COLORS` (2,310 Pantone-like colours) | no |
 
-Import the part you use: a page that only extracts does not load the game, and
-nothing loads the reference list unless it asks for it.
+Import the part you use: a page that only extracts does not load the game.
+
+The package ships no reference list. The Image Colors app keeps its own list of
+2,310 Pantone-like colours in `services/referenceList.js` and hands it in. That
+list stays out of the package because nobody recorded where it came from, so
+it cannot be passed on to another project with a clear conscience.
 
 ## The extractor
 

@@ -1,6 +1,12 @@
 // The package is reachable by its name, the way the apps import it, and each
 // entry point carries what it says.
 import { describe, it, expect } from 'vitest'
+import { readFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
+
+const root = join(import.meta.dirname, '..')
+const sources = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+  e.isDirectory() ? sources(join(dir, e.name)) : e.name.endsWith('.js') ? [join(dir, e.name)] : [])
 
 describe('image-colors-core entry points', () => {
   it('loads by name in plain Node', async () => {
@@ -26,16 +32,28 @@ describe('image-colors-core entry points', () => {
     expect(core.blobToPixels).toBeUndefined() // the main entry stays free of browser code
   })
 
-  it('/reference-list is the default list, on its own: the main entry does not carry it', async () => {
-    const { REFERENCE_COLORS, default: list } = await import('image-colors-core/reference-list')
+  it('ships no reference list: the app hands one in, and any list in the same shape works', async () => {
     const core = await import('image-colors-core')
-    expect(list).toBe(REFERENCE_COLORS)
-    expect(REFERENCE_COLORS).toHaveLength(2310)
-    expect(REFERENCE_COLORS.every((c) => c.pantone && c.name && /^[0-9a-f]{6}$/.test(c.hex))).toBe(true)
     expect(core.REFERENCE_COLORS).toBeUndefined()
 
-    const index = core.createReferenceIndex(REFERENCE_COLORS)
-    expect(index).toMatchObject({ size: 2310, skipped: 0 })
-    expect(core.findClosestReferenceColor('#F3ECE0', index)).toMatchObject({ color: { name: 'egret', pantone: '11-0103' }, distance: 0 })
+    const list = [
+      { pantone: 'X-01', name: 'made-up cream', hex: 'f3ece0' },
+      { pantone: 'X-02', name: 'made-up navy', hex: '141e5a' },
+    ]
+    const index = core.createReferenceIndex(list)
+    expect(index).toMatchObject({ size: 2, skipped: 0 })
+    expect(core.findClosestReferenceColor('#F3ECE0', index)).toMatchObject({ color: { name: 'made-up cream', pantone: 'X-01' }, distance: 0 })
+  })
+
+  it('stands alone: its source imports only itself, chroma-js and ml-kmeans, and carries no app or client data', () => {
+    const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
+    expect(Object.keys(pkg.exports)).not.toContain('./reference-list')
+    expect(Object.keys(pkg.dependencies).sort()).toEqual(['chroma-js', 'ml-kmeans'])
+    for (const file of sources(join(root, 'src'))) {
+      const text = readFileSync(file, 'utf8')
+      for (const [, spec] of text.matchAll(/(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g))
+        expect(spec.startsWith('./') || spec.startsWith('../') || ['chroma-js', 'ml-kmeans'].includes(spec), `${file}: ${spec}`).toBe(true)
+      expect(text, file).not.toMatch(/digitaloceanspaces|bengijzel|itamar|gilboa|pantone:\s*["']\d{2}-\d{4}/i)
+    }
   })
 })

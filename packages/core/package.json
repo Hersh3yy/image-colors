@@ -9,8 +9,7 @@
     "./match": "./src/matching.js",
     "./extract": "./src/extract.js",
     "./browser": "./src/browser.js",
-    "./play": "./src/play.js",
-    "./reference-list": "./src/referenceList.js"
+    "./play": "./src/play.js"
   },
   "files": [
     "src",
