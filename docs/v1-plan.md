@@ -106,19 +106,22 @@ The branch `v1`, moved forward to `claude/image-colors-ui-1d1b05` (a fast-forwar
 - The request limit. Against a made-up VAMS that allows 60 requests: a third save of a 13-image preset inside one minute left it with 15 images, and saving 30 images left 32 (old and new side by side); a new preset of 62 images was left half-made with 57. Since `6a5ce67` the gateway counts the cost first and refuses before it writes. Seen on the local PHP VAMS: with 7 requests left, a save needing 11 was refused with a plain message, the preset still held its 5 images, and the same save went through a minute later. What stays true: a preset of 30 images or more cannot be changed in one go on a limit of 60 (Itamar's largest has 13). (2026-12-06)
 - Itamar's data has not moved since it was copied: the live presets, read on 3 and on 6 December, are the same entry for entry as the snapshot file VAMS imports from (22 presets, 173 images, 2,261 colours; newest change 2026-09-03). (2026-12-06)
 
+- The app against VAMS Rust, on this laptop, with made-up data on its demo account (VAMS Rust `3d686e5`, local only, not hosted; 2026-12-07). The app's own calls (`netlify/functions/shared/vams.js`), run directly: list, a new preset of 3 images, its order, colours, addresses and settings coming back as sent, a rename with the images replaced and no old images left behind, a parent-set version, a correction with its comparer and context, and a delete that takes the images with it: all as with PHP VAMS. In the browser, with a made-up password and without the Spaces keys (so nothing could reach the real bucket): log in, the preset listed and opened with its circle chart, Save as New, an image removed and Save Changes, Delete Preset; the parent-set and corrections lists answer. VAMS Rust sends `X-RateLimit-Limit` and `X-RateLimit-Remaining` (60 a minute), so the gateway's room check works there as it does on PHP VAMS; the check script itself ran into the limit once, and VAMS Rust refused with 429 as PHP VAMS does. The demo account was left empty. Not tried: an upload, and Itamar's data.
+- Seen in the same pass: a browser that has never used the app starts on the parent set "CSS web colours (legacy) v0", not on Human 32 v1. With no old results on the new site (decision 2), the new site should start on Human 32 v1.
+
 ### What the app needs from VAMS Rust, and what VAMS Rust has today
 
-Read from `netlify/functions/shared/vams.js` (the app's side) and from the VAMS-rust repository at `733c0be` (its `src/routes/api.rs` and its cockpit, 2026-12-06). Not run against it.
+Read from `netlify/functions/shared/vams.js` (the app's side) and from the VAMS-rust repository, first at `733c0be` (2026-12-06), then run against it at `3d686e5` on this laptop (2026-12-07).
 
 | The app calls | VAMS Rust today |
 |---|---|
 | The key in the header `X-API-Key` | Has it |
 | `GET /api/entries/by-type/{type}`, answering `{ data: { entries, entry_type } }` | Has it; its cockpit reports the same answers as PHP VAMS on demo data |
-| `POST /api/entries` (`entry_type_id`, `title`, `content`), `PUT /api/entries/{id}`, `DELETE /api/entries/{id}` | **Not there.** Writes are an open item on its roadmap. Without them the app can list and open presets and nothing else: no saving, no deleting, no parent-set versions, no stored corrections |
-| The entry types `preset`, `processed-image`, `parent-colors`, `judgement`, with `source_image_url` optional on `processed-image` (the change in `docs/vams-image-colors-seeder.patch`) | Not seeded; its demo data is made up |
-| Itamar's account, his 22 presets and 173 images, and a key for the app | Not imported. The repository has a one-account export from PHP VAMS (`scripts/export-account.sh`, tried on made-up data) |
+| `POST /api/entries` (`entry_type_id`, `title`, `content`), `PUT /api/entries/{id}`, `DELETE /api/entries/{id}` | **Built, local only** (`4b442b0`, 2026-12-07). Its thread compared 32 answers with PHP VAMS on the same rows: all the same. This thread ran the app against it (see "Checked on this laptop") |
+| The entry types `preset`, `processed-image`, `parent-colors`, `judgement`, with `source_image_url` optional on `processed-image` | **Built, local only**: `db:seed image_colors`, matched by slug so imported ids survive. As in PHP, a processed image with no colours is refused |
+| Itamar's account, his 22 presets and 173 images, and a key for the app | Not there. With decision 2 his presets arrive re-analysed (step 2a), not as the old export |
 | An address the Netlify functions can reach over https | Not hosted yet; Coolify set-up and an address are open items there |
-| Room for a save. Counted on 2026-12-06: a new preset of N images costs N + 3 requests, replacing a preset's images costs 2N + 2 (13 images: 28; 30 images: 62). PHP VAMS allows 60 a minute per key and says what is left in the headers `X-RateLimit-Limit` and `X-RateLimit-Remaining` (seen on the local one) | Not looked at. Either the same two headers, so the app can refuse cleanly, or a higher limit for writes, or one call that replaces a preset's images |
+| Room for a save. A new preset of N images costs N + 3 requests, replacing a preset's images costs 2N + 2 (13 images: 28; 30 images: 62) | Sends `X-RateLimit-Limit` and `X-RateLimit-Remaining`, 60 a minute, as PHP VAMS does, so the app refuses a save that would not fit instead of leaving it half-done. A preset of 30 images or more still cannot be changed in one go on 60 |
 
 Image files do not pass through VAMS: the upload function writes them to the DO Spaces bucket, as today.
 
@@ -140,7 +143,7 @@ Image files do not pass through VAMS: the upload function writes them to the DO 
 | 1 | VAMS Rust: the write routes, the four entry types, hosting with an address | The VAMS-rust thread; Hiren for the Coolify clicks |
 | 2a | Re-analyse his 173 images with the fixed recipe (decision 2) into one import file; run it twice and check both files are the same | This thread, on Hiren's go |
 | 2 | VAMS Rust: Itamar's account imported with the re-analysed presets from step 2a, and an API key for the app. Check: 22 presets, 173 images, and the colours of the import file | The VAMS-rust thread, with this thread for the check |
-| 3 | The app against VAMS Rust on this laptop first: the local `.env` pointed at it, then the browser pass (list, open, Save as New, Save Changes, a correction, delete) | This thread |
+| 3 | The app against VAMS Rust on this laptop first: the local `.env` pointed at it, then the browser pass (list, open, Save as New, Save Changes, a correction, delete). **Done on made-up data, 2026-12-07** (see "Checked on this laptop"); to repeat once his re-analysed data is in | This thread |
 | 4 | `git push origin claude/image-colors-ui-1d1b05:v1` after a fetch (a fast-forward; if git refuses, stop). `main` is not pushed | Hiren, or this thread on his word |
 | 5 | Netlify: a new site from the same repository, production branch `v1`, build command `npm run build`, publish directory `dist`, Node 20 or newer. Variables: `APP_PASSWORD`, `APP_SESSION_SECRET` (16 or more random characters), `CMS_SOURCE=vams`, `VAMS_BASE_URL` (the VAMS Rust address), `VAMS_API_KEY`, and the two Spaces keys | Hiren |
 | 6 | Later, not for now: a custom domain pointed at the new site. Until then the address is the one Netlify gives the site | Hiren |
