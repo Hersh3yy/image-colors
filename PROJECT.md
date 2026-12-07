@@ -276,7 +276,7 @@ His words: "my tunnel vision should be v1 on its own domain, with his data impor
 
 The stage names v1, v1.5 and v2 are not the branch names: the branch `V2` is his research codebase and feeds stage v2.
 
-- [ ] **v1**: Itamar's app on its own address (for now the one Netlify gives the new site; a custom domain later), his presets and images imported, backend VAMS Rust (`Hersh3yy/VAMS-rust`), colour code from `image-colors-core`. `main` stays the live site. Done means: he logs in on the new address, sees his presets, analyses a painting and saves. Steps and what VAMS Rust still lacks: `docs/v1-plan.md`, "Go-live checklist"
+- [ ] **v1**: Itamar's app on its own address (for now the one Netlify gives the new site; a custom domain later), his presets and images brought over and every image analysed again with one fixed, repeatable recipe (no old results, Hiren 2026-12-07), backend VAMS Rust (`Hersh3yy/VAMS-rust`), colour code from `image-colors-core`. `main` stays the live site. Done means: he logs in on the new address, sees his presets, analyses a painting and saves. Steps and what VAMS Rust still lacks: `docs/v1-plan.md`, "Go-live checklist"
 - [ ] **v1.5**: correcting a match works end to end (lands on the image that was clicked, is saved, survives a reload; Reanalyze does not drop corrections without a word), and the package keeps growing as the one place that analyses an image's colours and, given parent colours, sorts them. The faults are in Issues. Not built before his go
 - [ ] **v2**: learning from the stored corrections, match improvement shown with numbers, and a way to use the package in his other projects (which ones: his sentence stopped; to be confirmed)
 - Rule for anything built on Laravel Rust: check its latest version first, it is still in beta
@@ -389,6 +389,13 @@ B1 is ticked on 2026-12-01: on both `v1` and `V2` there is one confidence curve,
 ---
 
 ## Diary
+
+### 2026-12-07 — v1 starts from new data: every painting analysed again
+- Hiren, on the parent-colour migration: "v1 is new data, and we should have a fixed formula / caluclations right? so lets just renalyze everything for him there", and "no legwacy on v1". So the new site takes his preset names, image files and their order, analyses every image again with one fixed recipe, and stores only that. `scripts/migrate-parent-sets.mjs` is not used for v1.
+- Counted first, on this laptop from the backup of 3 December (nothing written): the regrouping alone moves 1,276 of 2,261 colours to another parent, changes all 22 presets and 172 of 173 images, and moves 46% of the area of the typical image to another slice. A full re-analysis changes more. The old site keeps the old charts.
+- Checked for the plan: `analyzePixels` in the package runs in Node and with a seed gives the same result each run (`REPRODUCIBLE_SEED` 20260906); stored image files are originals or at most 3 MB, well above the 800 px the analysis reads. In the app, repeatable runs are off by default today.
+- Written into the go-live checklist (`docs/v1-plan.md`, decision 2, step 2a): the recipe (this thread's reading: the app's defaults, Human 32 v1, learning off, repeatable on), repeatable runs as the default for new analyses too, the re-analysis run through the browser code into one import file for the VAMS-rust thread. Not built: waits for Hiren's go on the recipe.
+- Still open with Hiren: the day Itamar switches, what becomes of the old site.
 
 ### 2026-12-06 — the target moved: v1 on its own domain, on VAMS Rust
 - Hiren first chose "put v1 live" over patching `main` (4 Dec), then set the stages above (6 Dec). So the go-live checklist of 4 December, which moved `main` forward and assumed PHP VAMS, was reworked the same week and never carried out. `main` and `v1` on `origin` are as they were.
