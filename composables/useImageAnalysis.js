@@ -7,8 +7,9 @@ import { REFERENCE_COLORS } from '@/services/referenceList';
 /**
  * Extract and match one image file with the core: every list it matches
  * against (parent colours, reference colours, corrections) is handed in here.
+ * Exported so scripts/reanalyse-v1 runs the very same call in a browser.
  */
-const analyzeImage = (file, parentColors, analysisSettings, judgements) =>
+export const analyzeImage = (file, parentColors, analysisSettings, judgements) =>
   analyzeBlob(file, { parentSet: parentColors, referenceColors: REFERENCE_COLORS, judgements }, analysisSettings);
 
 /**
