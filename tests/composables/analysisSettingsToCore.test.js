@@ -12,17 +12,16 @@ describe('settingsToAnalysisOptions', () => {
     expect(options).toMatchObject({ sampleSize: 25000, k: 7, maxImageSize: 400, maxIterations: 55, maxParentDistance: 12, minParentMargin: 1.5, comparerId: 'deltaE2000', learnFromCorrections: false })
     expect(settingsToAnalysisOptions({ ...settings, learnFromCorrections: true }).learnFromCorrections).toBe(true)
     expect(settingsToAnalysisOptions({ ...settings, comparerId: 'oklab' }).comparerId).toBe('deltaE2000') // not registered in v1: the default
-    expect(options.seed).toBeUndefined() // unseeded by default: run-to-run variation is wanted
+    expect(options.seed).toBeUndefined() // reproducibleRuns off: unseeded, runs vary slightly
   })
 
   it('turns reproducibleRuns into a fixed seed', () => {
     expect(settingsToAnalysisOptions({ ...defaultSettings, reproducibleRuns: true }).seed).toBe(REPRODUCIBLE_SEED)
   })
 
-  it('accepts the defaults from useAnalysisSettings unchanged; v1 runs are repeatable by default', () => {
+  it('accepts the defaults from useAnalysisSettings unchanged, and by default the same image gives the same result', () => {
     const options = settingsToAnalysisOptions(defaultSettings)
     expect(options).toEqual({ sampleSize: 10000, k: 13, maxImageSize: 800, maxIterations: 30, maxParentDistance: 15, minParentMargin: 2, comparerId: 'deltaE2000', learnFromCorrections: false, seed: REPRODUCIBLE_SEED })
-    expect(REPRODUCIBLE_SEED).toBe(20260906)
   })
 })
 

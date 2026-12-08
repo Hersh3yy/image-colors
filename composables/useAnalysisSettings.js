@@ -17,7 +17,7 @@ export const defaultSettings = {
   maxImageSize: 800,         // Maximum image dimension for processing (200-1600px)
   maxIterations: 30,         // Maximum iterations for k-means clustering (10-100)
   reproducibleRuns: true,    // true: fixed seed, so the same image + settings give the same result
-                             // (v1's stored analyses were all made this way, so a new one matches them)
+                             // (on since 2026-12-07: the same painting always gives the same chart)
                              // false: random start each run, results vary slightly
 
   // Problematic matches — both limits in ΔE₀₀ (CONTEXT.md "Problematic Match")

@@ -15,7 +15,7 @@ describe('normalizeParentColors', () => {
     expect(list[1].hex).toBe('#CC7722')
   })
 
-  it('the defaults are Human 32 v1, 32 colours with stable ids', () => {
+  it('the defaults are the 32 human colour names (human-32 v1) with stable ids', () => {
     const defaults = defaultParentColors()
     expect(defaults).toHaveLength(32)
     expect(defaults[0]).toEqual({ id: 'red', name: 'Red', hex: '#E50000' })
@@ -74,7 +74,7 @@ describe('useParentColors (localStorage migration)', () => {
 describe('useParentColors (sources)', () => {
   beforeEach(() => { localStorage.clear(); __resetNuxtState() })
 
-  it('starts on the built-in Human 32 v1, becomes a draft when edited, and carries a loaded set\'s id into the active set', () => {
+  it('starts on the built-in human-32 v1, becomes a draft when edited, and carries a loaded set\'s id into the active set', () => {
     const pc = useParentColors()
     expect(pc.source.value).toMatchObject({ id: 'human-32', version: 1, builtin: true })
     expect(pc.activeParentSet.value).toMatchObject({ id: 'human-32', version: 1 })
@@ -89,6 +89,7 @@ describe('useParentColors (sources)', () => {
     expect(pc.source.value).toMatchObject({ id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', version: 3, builtin: false })
     pc.resetParentColors()
     expect(pc.source.value).toMatchObject({ id: 'human-32', version: 1 })
+    expect(pc.parentColors.value.find((c) => c.id === 'red').hex).toBe('#E50000')
     expect(() => pc.loadParentSet({ id: 'x', name: 'empty', version: 1, colors: [] })).toThrow(/no colours/)
   })
 })

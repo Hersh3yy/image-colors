@@ -3,20 +3,19 @@
  * against), shared app-wide and persisted in localStorage.
  *
  * Every parent carries a STABLE ID. Edits and deletes go by id, never by name
- * (names get edited) and never by position. A browser that has never used the
- * app starts on Human 32 v1 (human32 in image-colors-core), the set v1's stored
- * analyses were made with. Lists saved before ids existed are migrated on load.
+ * (names get edited) and never by position. The defaults are the css-32 set
+ * from color/parentSets; lists saved before ids existed are migrated on load.
  */
 
 import { computed, onMounted, getCurrentInstance } from 'vue';
 import { useState } from '#app';
-import { human32, createParentSet, slugify, isValidColor, normalizeHex } from 'image-colors-core';
+import { HUMAN32_PARENTS, human32, createParentSet, slugify, isValidColor, normalizeHex } from 'image-colors-core';
 
 /** Where the working list came from: a saved/built-in set, or null for an unsaved draft. */
 export const DEFAULT_SOURCE = { id: human32.id, version: human32.version, name: human32.name, builtin: true };
 
 /** The shipped defaults, each with its stable id. */
-export const defaultParentColors = () => human32.parents.map(({ id, name, hex }) => ({ id, name, hex }));
+export const defaultParentColors = () => HUMAN32_PARENTS.map((p) => ({ id: slugify(p.name), name: p.name, hex: p.hex }));
 
 /**
  * Make a list safe: every entry gets a unique string id (kept when present,
@@ -93,7 +92,7 @@ export function useParentColors() {
         const normalized = normalizeParentColors(JSON.parse(savedColors));
         parentColors.value = normalized.length ? normalized : defaultParentColors();
         const savedSource = localStorage.getItem('parentColorsSource');
-        // Lists saved before sources existed are edited css-32 lists: a draft.
+        // Lists saved before sources existed are edited lists: a draft.
         source.value = savedSource ? JSON.parse(savedSource) : null;
       }
     } catch (error) {

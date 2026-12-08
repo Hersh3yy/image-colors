@@ -676,6 +676,6 @@ const handleResetParentColors = () => {
   // update:colors would mark the fresh defaults as an unsaved draft).
   const { resetParentColors } = useParentColors();
   resetParentColors();
-  showToast('Parent colors reset to the built-in css-32 set', 'info');
+  showToast('Parent colours reset to the built-in Human colour names (human-32 v1)', 'info');
 };
 </script>

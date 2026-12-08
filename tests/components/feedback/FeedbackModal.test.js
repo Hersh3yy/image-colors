@@ -18,7 +18,7 @@ describe('FeedbackModal', () => {
     const wrapper = mount(FeedbackModal, { props: { isVisible: true, match, parentColors: defaultParentColors() } })
     const tiles = wrapper.findAll('.cursor-pointer')
     expect(tiles).toHaveLength(32)
-    expect(tiles[0].text()).toContain('Brown') // nearest first (Human 32 v1, the default set)
+    expect(tiles[0].text()).toContain('Brown') // nearest first (human-32: #826644 is nearest to Brown)
     const chocolate = tiles.find((t) => t.text().includes('Chocolate'))
     await chocolate.trigger('click')
     await wrapper.findAll('button').find((b) => b.text() === 'Apply correction').trigger('click')

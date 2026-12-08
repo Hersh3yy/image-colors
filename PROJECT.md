@@ -390,6 +390,20 @@ B1 is ticked on 2026-12-01: on both `v1` and `V2` there is one confidence curve,
 
 ## Diary
 
+### 2026-12-08 — the local v1 runs on Itamar's re-analysed data
+- The VAMS-rust thread imported the import file into a local account on VAMS Rust (port 8615) through its write API. Checked here: 22 presets, 173 images, 2,247 colours, every colour equal to the file.
+- Browser pass on that account with the app (made-up app password, no Spaces keys): fresh browser on Human 32 v1, presets open with their charts, and on a copy Save as New, Reanalyze (identical colours: the same painting gives the same chart, also through the app), remove an image, the ask before switching presets, Save Changes, Delete Preset. The account was left with exactly the import.
+- Seen: Reanalyze with an identical result still shows "Unsaved changes" (new time stamp). v1.5.
+- For the demo: the local app and the before/after page are copied to a folder outside git on this laptop (client data and a local key; not in the repository).
+
+### 2026-12-07 (evening) — Itamar's paintings analysed again for the local v1
+- Hiren (relayed by the starter session): "by tomorrow i want locally runnning v1 and vams-rust with the client's presets loaded and reanalyzed / main goal, to show the imprvement in color matching, improved UX".
+- Built: a new browser starts on Human 32 v1 and analyses with a fixed seed (`5cb0547`; nine tests now expect human-32 instead of css-32).
+- Re-analysed: 157 paintings from the backed-up files, in the browser with the package, twice, byte-identical; 16 images without any file were grouped and named again from their stored colours. 22 presets, 173 images, 2,247 colours. The import file and a before/after page are client data and stay on this laptop (session scratchpad and the shared notes folder).
+- Measured: area far (over 15 ΔE₀₀) from its parent 17.4% → 11.3%; dark blue-greys now go to Dark Gray (10.5% → 18.1% of all area), which the eye does not agree with. Recorded in `docs/v1-plan.md`.
+- `docs/v1-demo-script.md`: six clicks that show the preset-saving fixes.
+- Waiting on the VAMS-rust thread: Itamar's account on the local VAMS Rust and a key; then this thread loads the file through the app's gateway, checks 22 / 173 / colours, and does the browser pass on his data.
+
 ### 2026-12-07 — v1 starts from new data: every painting analysed again
 - Hiren, on the parent-colour migration: "v1 is new data, and we should have a fixed formula / caluclations right? so lets just renalyze everything for him there", and "no legwacy on v1". So the new site takes his preset names, image files and their order, analyses every image again with one fixed recipe, and stores only that. `scripts/migrate-parent-sets.mjs` is not used for v1.
 - Counted first, on this laptop from the backup of 3 December (nothing written): the regrouping alone moves 1,276 of 2,261 colours to another parent, changes all 22 presets and 172 of 173 images, and moves 46% of the area of the typical image to another slice. A full re-analysis changes more. The old site keeps the old charts.
